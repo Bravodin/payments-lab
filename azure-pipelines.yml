@@ -65,3 +65,25 @@ jobs:
         condition: succeededOrFailed()
         inputs:
           summaryFileLocation: $(testResults)/**/coverage.cobertura.xml
+
+      # Executável que aplica as migrations: efbundle --connection "<connection string>".
+      # Gerado também em PR (para validar); publicado só a partir da main.
+      # Quem aplica é um Job dentro do AKS (o SQL não tem acesso público).
+      - script: |
+          dotnet tool restore
+          dotnet restore src/Payments.Api --runtime linux-x64
+          dotnet ef migrations bundle \
+            --project src/Payments.Api \
+            --configuration $(buildConfiguration) \
+            --runtime linux-x64 \
+            --self-contained \
+            --output $(Build.ArtifactStagingDirectory)/migrations/payments-efbundle \
+            --force
+        displayName: Gerar migration bundle (Payments)
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publicar migration bundle
+        condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/migrations
+          artifact: payments-migrations

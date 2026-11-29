@@ -1,0 +1,113 @@
+# Pipeline de infraestrutura: what-if, deploy e destroy de um ambiente.
+# Só roda manualmente (Run pipeline), escolhendo o ambiente e a ação.
+#
+# Pré-requisitos no Azure DevOps (veja infrastructure/README.md):
+# - Service connection "sc-payments-azure" (Azure Resource Manager, Workload Identity federation)
+# - Variáveis do pipeline SQL_ADMIN_LOGIN e SQL_ADMIN_OBJECT_ID
+# - Environments "payments-dev", "payments-qa" e "payments-prod" (aprovação em qa e prod)
+
+trigger: none
+pr: none
+
+parameters:
+  - name: environment
+    displayName: Ambiente
+    type: string
+    default: dev
+    values:
+      - dev
+      - qa
+      - prod
+
+  - name: action
+    displayName: Ação
+    type: string
+    default: whatif
+    values:
+      - whatif
+      - deploy
+      - destroy
+
+variables:
+  serviceConnection: sc-payments-azure
+  location: brazilsouth
+  resourceGroup: rg-payments-${{ parameters.environment }}
+  parametersFile: infrastructure/environments/${{ parameters.environment }}.bicepparam
+  deploymentName: payments-${{ parameters.environment }}-$(Build.BuildId)
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  # Sempre roda: mostra o que mudaria. No deploy, serve de conferência antes da aprovação.
+  - stage: whatif
+    displayName: What-if (${{ parameters.environment }})
+    condition: ne('${{ parameters.action }}', 'destroy')
+    jobs:
+      - job: whatif
+        displayName: What-if
+        steps:
+          - task: AzureCLI@2
+            displayName: az deployment sub what-if
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              # SQL_ADMIN_* chegam como variáveis de ambiente e são lidas pelo .bicepparam.
+              inlineScript: |
+                az deployment sub what-if \
+                  --location $(location) \
+                  --name $(deploymentName) \
+                  --parameters $(parametersFile)
+
+  - ${{ if eq(parameters.action, 'deploy') }}:
+      - stage: deploy
+        displayName: Deploy (${{ parameters.environment }})
+        dependsOn: whatif
+        jobs:
+          # deployment job: usa o Environment do Azure DevOps (aprovações e histórico).
+          - deployment: deploy
+            displayName: Deploy
+            environment: payments-${{ parameters.environment }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                    - task: AzureCLI@2
+                      displayName: az deployment sub create
+                      inputs:
+                        azureSubscription: $(serviceConnection)
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        inlineScript: |
+                          az deployment sub create \
+                            --location $(location) \
+                            --name $(deploymentName) \
+                            --parameters $(parametersFile) \
+                            --query properties.outputs
+
+  - ${{ if eq(parameters.action, 'destroy') }}:
+      - stage: destroy
+        displayName: Destroy (${{ parameters.environment }})
+        jobs:
+          - deployment: destroy
+            displayName: Destroy
+            environment: payments-${{ parameters.environment }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - task: AzureCLI@2
+                      displayName: az group delete
+                      inputs:
+                        azureSubscription: $(serviceConnection)
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        inlineScript: |
+                          if [ "$(az group exists --name $(resourceGroup))" = "true" ]; then
+                            az group delete --name $(resourceGroup) --yes
+                            echo "Resource group $(resourceGroup) removido."
+                          else
+                            echo "Resource group $(resourceGroup) não existe. Nada a fazer."
+                          fi
