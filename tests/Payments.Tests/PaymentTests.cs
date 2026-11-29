@@ -4,8 +4,10 @@ namespace Payments.Tests;
 
 public class PaymentTests
 {
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
     private static Payment NewPayment() =>
-        new(Guid.NewGuid(), "key-1", new CreatePaymentRequest(Guid.NewGuid(), 100m, "BRL"));
+        new(Guid.NewGuid(), "key-1", new CreatePaymentRequest(Guid.NewGuid(), 100m, "BRL"), Now);
 
     [Fact]
     public void NewPaymentStartsPending()
@@ -18,7 +20,7 @@ public class PaymentTests
     {
         var request = new CreatePaymentRequest(Guid.NewGuid(), 99.90m, "BRL");
 
-        var payment = new Payment(Guid.NewGuid(), "key-1", request);
+        var payment = new Payment(Guid.NewGuid(), "key-1", request, Now);
 
         Assert.Equal(request.OrderId, payment.OrderId);
         Assert.Equal(request.Amount, payment.Amount);
@@ -31,8 +33,8 @@ public class PaymentTests
     {
         var payment = NewPayment();
 
-        payment.MarkProcessing();
-        payment.MarkPaid();
+        payment.MarkProcessing(Now);
+        payment.MarkPaid(Now);
 
         Assert.Equal(PaymentStatus.Paid, payment.Status);
     }
@@ -42,8 +44,8 @@ public class PaymentTests
     {
         var payment = NewPayment();
 
-        payment.MarkProcessing();
-        payment.MarkFailed();
+        payment.MarkProcessing(Now);
+        payment.MarkFailed(Now);
 
         Assert.Equal(PaymentStatus.Failed, payment.Status);
     }
@@ -52,10 +54,10 @@ public class PaymentTests
     public void UnknownCanBeResolvedAsPaid()
     {
         var payment = NewPayment();
-        payment.MarkProcessing();
-        payment.MarkUnknown();
+        payment.MarkProcessing(Now);
+        payment.MarkUnknown(Now);
 
-        payment.MarkPaid();
+        payment.MarkPaid(Now);
 
         Assert.Equal(PaymentStatus.Paid, payment.Status);
     }
@@ -64,10 +66,10 @@ public class PaymentTests
     public void UnknownCanBeResolvedAsFailed()
     {
         var payment = NewPayment();
-        payment.MarkProcessing();
-        payment.MarkUnknown();
+        payment.MarkProcessing(Now);
+        payment.MarkUnknown(Now);
 
-        payment.MarkFailed();
+        payment.MarkFailed(Now);
 
         Assert.Equal(PaymentStatus.Failed, payment.Status);
     }
@@ -77,32 +79,32 @@ public class PaymentTests
     {
         var payment = NewPayment();
 
-        Assert.Throws<InvalidOperationException>(payment.MarkPaid);
-        Assert.Throws<InvalidOperationException>(payment.MarkFailed);
-        Assert.Throws<InvalidOperationException>(payment.MarkUnknown);
+        Assert.Throws<InvalidOperationException>(() => payment.MarkPaid(Now));
+        Assert.Throws<InvalidOperationException>(() => payment.MarkFailed(Now));
+        Assert.Throws<InvalidOperationException>(() => payment.MarkUnknown(Now));
     }
 
     [Fact]
     public void PaidIsFinal()
     {
         var payment = NewPayment();
-        payment.MarkProcessing();
-        payment.MarkPaid();
+        payment.MarkProcessing(Now);
+        payment.MarkPaid(Now);
 
-        Assert.Throws<InvalidOperationException>(payment.MarkFailed);
-        Assert.Throws<InvalidOperationException>(payment.MarkUnknown);
-        Assert.Throws<InvalidOperationException>(payment.MarkProcessing);
+        Assert.Throws<InvalidOperationException>(() => payment.MarkFailed(Now));
+        Assert.Throws<InvalidOperationException>(() => payment.MarkUnknown(Now));
+        Assert.Throws<InvalidOperationException>(() => payment.MarkProcessing(Now));
     }
 
     [Fact]
     public void FailedIsFinal()
     {
         var payment = NewPayment();
-        payment.MarkProcessing();
-        payment.MarkFailed();
+        payment.MarkProcessing(Now);
+        payment.MarkFailed(Now);
 
-        Assert.Throws<InvalidOperationException>(payment.MarkPaid);
-        Assert.Throws<InvalidOperationException>(payment.MarkUnknown);
-        Assert.Throws<InvalidOperationException>(payment.MarkProcessing);
+        Assert.Throws<InvalidOperationException>(() => payment.MarkPaid(Now));
+        Assert.Throws<InvalidOperationException>(() => payment.MarkUnknown(Now));
+        Assert.Throws<InvalidOperationException>(() => payment.MarkProcessing(Now));
     }
 }

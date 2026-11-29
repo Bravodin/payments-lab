@@ -11,6 +11,9 @@ public interface IPaymentStore
     Task UpdateAsync(Payment payment, CancellationToken cancellationToken = default);
 
     Task<Payment?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    // Pagamentos em Processing ou Unknown sem mudança de estado desde updatedBefore.
+    Task<IReadOnlyList<Payment>> ListStaleAsync(DateTimeOffset updatedBefore, CancellationToken cancellationToken = default);
 }
 
 // Provisório: a garantia vale só dentro de um processo. Com mais de um pod,
@@ -51,4 +54,13 @@ public sealed class InMemoryPaymentStore : IPaymentStore
 
     public Task<Payment?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_byId.GetValueOrDefault(id));
+
+    public Task<IReadOnlyList<Payment>> ListStaleAsync(DateTimeOffset updatedBefore, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Payment> stale = _byId.Values
+            .Where(p => p.Status is PaymentStatus.Processing or PaymentStatus.Unknown && p.UpdatedAt < updatedBefore)
+            .ToList();
+
+        return Task.FromResult(stale);
+    }
 }

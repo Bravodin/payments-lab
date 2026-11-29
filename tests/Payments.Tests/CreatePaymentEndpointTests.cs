@@ -177,5 +177,9 @@ public sealed class CreatePaymentEndpointTests : IDisposable
 
             return Approved;
         }
+
+        // Não usado nestes testes: a reconciliação não roda durante eles.
+        public Task<ProviderChargeStatus> GetStatusAsync(Guid paymentId, CancellationToken cancellationToken) =>
+            Task.FromResult(ProviderChargeStatus.NotFound);
     }
 }

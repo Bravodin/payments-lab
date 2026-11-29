@@ -11,7 +11,7 @@ public enum CreatePaymentOutcome
 
 public sealed record CreatePaymentResult(CreatePaymentOutcome Outcome, Payment? Payment = null, string? Error = null);
 
-public sealed class CreatePaymentHandler(IPaymentStore store, IPaymentProvider provider)
+public sealed class CreatePaymentHandler(IPaymentStore store, IPaymentProvider provider, TimeProvider time)
 {
     private const int MaxKeyLength = 100;
     private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(10);
@@ -32,7 +32,7 @@ public sealed class CreatePaymentHandler(IPaymentStore store, IPaymentProvider p
         }
 
         // 2. Cria como Pending e tenta gravar. Se a chave já existe, não cobra de novo.
-        var (payment, created) = await store.GetOrAddAsync(new Payment(Guid.NewGuid(), idempotencyKey, request));
+        var (payment, created) = await store.GetOrAddAsync(new Payment(Guid.NewGuid(), idempotencyKey, request, time.GetUtcNow()));
 
         if (!created)
         {
@@ -42,20 +42,20 @@ public sealed class CreatePaymentHandler(IPaymentStore store, IPaymentProvider p
         }
 
         // 3. Marca como Processing e salva ANTES de chamar o provedor.
-        payment.MarkProcessing();
+        payment.MarkProcessing(time.GetUtcNow());
         await store.UpdateAsync(payment);
 
         // 4. Chama o provedor e aplica o resultado.
         switch (await ChargeAsync(payment))
         {
             case true:
-                payment.MarkPaid();
+                payment.MarkPaid(time.GetUtcNow());
                 break;
             case false:
-                payment.MarkFailed();
+                payment.MarkFailed(time.GetUtcNow());
                 break;
             case null:
-                payment.MarkUnknown();
+                payment.MarkUnknown(time.GetUtcNow());
                 break;
         }
 

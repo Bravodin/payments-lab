@@ -2,7 +2,7 @@ namespace Payments.Api.Features.Payments;
 
 public class Payment
 {
-    public Payment(Guid id, string idempotencyKey, CreatePaymentRequest request)
+    public Payment(Guid id, string idempotencyKey, CreatePaymentRequest request, DateTimeOffset createdAt)
     {
         Id = id;
         IdempotencyKey = idempotencyKey;
@@ -10,6 +10,8 @@ public class Payment
         Amount = request.Amount;
         Currency = request.Currency;
         Status = PaymentStatus.Pending;
+        CreatedAt = createdAt;
+        UpdatedAt = createdAt;
     }
 
     private Payment() { } // Para ORM
@@ -26,20 +28,26 @@ public class Payment
 
     public PaymentStatus Status { get; private set; }
 
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    // Última mudança de estado: a reconciliação usa para saber há quanto tempo está parado.
+    public DateTimeOffset UpdatedAt { get; private set; }
+
     // Usado na repetição com a mesma Idempotency-Key: o corpo tem que ser o mesmo.
     public bool IsSameRequest(CreatePaymentRequest request) =>
         request.OrderId == OrderId && request.Amount == Amount && request.Currency == Currency;
 
-    public void MarkProcessing() => TransitionTo(PaymentStatus.Processing, PaymentStatus.Pending);
+    // A hora vem de fora (TimeProvider), para os testes controlarem o relógio.
+    public void MarkProcessing(DateTimeOffset at) => TransitionTo(PaymentStatus.Processing, at, PaymentStatus.Pending);
 
-    public void MarkUnknown() => TransitionTo(PaymentStatus.Unknown, PaymentStatus.Processing);
+    public void MarkUnknown(DateTimeOffset at) => TransitionTo(PaymentStatus.Unknown, at, PaymentStatus.Processing);
 
     // Unknown também pode ser resolvido pela reconciliação.
-    public void MarkPaid() => TransitionTo(PaymentStatus.Paid, PaymentStatus.Processing, PaymentStatus.Unknown);
+    public void MarkPaid(DateTimeOffset at) => TransitionTo(PaymentStatus.Paid, at, PaymentStatus.Processing, PaymentStatus.Unknown);
 
-    public void MarkFailed() => TransitionTo(PaymentStatus.Failed, PaymentStatus.Processing, PaymentStatus.Unknown);
+    public void MarkFailed(DateTimeOffset at) => TransitionTo(PaymentStatus.Failed, at, PaymentStatus.Processing, PaymentStatus.Unknown);
 
-    private void TransitionTo(PaymentStatus next, params PaymentStatus[] allowedFrom)
+    private void TransitionTo(PaymentStatus next, DateTimeOffset at, params PaymentStatus[] allowedFrom)
     {
         if (!allowedFrom.Contains(Status))
         {
@@ -47,6 +55,7 @@ public class Payment
         }
 
         Status = next;
+        UpdatedAt = at;
     }
 }
 
