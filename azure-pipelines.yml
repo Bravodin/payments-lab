@@ -20,6 +20,12 @@ variables:
   testResults: $(Agent.TempDirectory)/TestResults
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Registry compartilhado (infrastructure/shared.bicep) e acesso a ele.
+  serviceConnection: sc-payments-azure
+  acrName: acrpaymentsjph4tbn3epvd6
+  acrLoginServer: $(acrName).azurecr.io
+  # Tag = commit: a imagem no registry é exatamente o código testado.
+  imageTag: $(Build.SourceVersion)
 
 jobs:
   - job: build_and_test
@@ -87,3 +93,42 @@ jobs:
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)/migrations
           artifact: payments-migrations
+
+  # Imagens das APIs: geradas em todo build (valida o Dockerfile);
+  # publicadas no ACR só a partir da main, depois dos testes passarem.
+  - job: images
+    displayName: Imagens
+    dependsOn: build_and_test
+    timeoutInMinutes: 20
+    strategy:
+      matrix:
+        payments:
+          project: Payments.Api
+          image: payments-api
+        sales:
+          project: Sales.Api
+          image: sales-api
+    steps:
+      - checkout: self
+        fetchDepth: 1
+
+      - script: >
+          docker build
+          --file src/$(project)/Dockerfile
+          --tag $(acrLoginServer)/$(image):$(imageTag)
+          --label org.opencontainers.image.revision=$(Build.SourceVersion)
+          --label org.opencontainers.image.source=$(Build.Repository.Uri)
+          .
+        displayName: docker build $(image)
+
+      - task: AzureCLI@2
+        displayName: docker push $(image)
+        condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+        inputs:
+          azureSubscription: $(serviceConnection)
+          scriptType: bash
+          scriptLocation: inlineScript
+          # Login com a identidade da service connection: sem usuário/senha do registry.
+          inlineScript: |
+            az acr login --name $(acrName)
+            docker push $(acrLoginServer)/$(image):$(imageTag)

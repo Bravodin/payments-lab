@@ -4,7 +4,10 @@
 # Pré-requisitos no Azure DevOps (veja infrastructure/README.md):
 # - Service connection "sc-payments-azure" (Azure Resource Manager, Workload Identity federation)
 # - Variáveis do pipeline SQL_ADMIN_LOGIN e SQL_ADMIN_OBJECT_ID
-# - Environments "payments-dev", "payments-qa" e "payments-prod" (aprovação em qa e prod)
+# - Environments "payments-dev", "payments-qa", "payments-prod" e "payments-shared"
+#   (aprovação em qa, prod e shared)
+#
+# Ambiente "shared": recursos comuns a todos (Azure Container Registry), de shared.bicep.
 
 trigger: none
 pr: none
@@ -18,6 +21,7 @@ parameters:
       - dev
       - qa
       - prod
+      - shared
 
   - name: action
     displayName: Ação

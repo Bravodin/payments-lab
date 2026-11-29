@@ -6,7 +6,8 @@
 - `modules/workload.bicep`: recursos de um ambiente, dentro do resource group.
 - `modules/network.bicep`: VNet com as subnets `snet-aks` e `snet-private-endpoints`.
 - `modules/sql.bicep`: Azure SQL (serverless), private endpoint e DNS privado.
-- `environments/`: um `.bicepparam` por ambiente (dev, qa, prod).
+- `shared.bicep` + `modules/acr.bicep`: recursos comuns a todos os ambientes (Azure Container Registry).
+- `environments/`: um `.bicepparam` por ambiente (dev, qa, prod) e o `shared.bicepparam`.
 - `azure-pipelines.infra.yml`: pipeline manual de what-if, deploy e destroy.
 
 ## O que cada ambiente tem
@@ -24,6 +25,20 @@ Como o SQL não tem acesso público, **nem o seu computador nem os agentes do Az
 conectam nele**. Só o que estiver dentro da VNet (o AKS, no work item 46). Por isso as
 migrations são aplicadas por um Job dentro do cluster, usando o migration bundle que o
 pipeline de CI publica (artefato `payments-migrations`).
+
+## Recursos compartilhados (`shared`)
+
+| Recurso | Detalhe |
+|---|---|
+| Resource group `rg-payments-shared` | um só para todos os ambientes |
+| Azure Container Registry `acrpayments<sufixo>` | SKU Basic; **sem usuário admin**: o pipeline publica com a identidade da service connection e o AKS baixa com a identidade dele (AcrPull, work item 46) |
+
+A mesma imagem (tag = commit) é promovida de dev para qa e prod, por isso o registry é único.
+O nome é estável por assinatura; o pipeline de CI o tem na variável `acrName`.
+
+```powershell
+az deployment sub create --location brazilsouth --parameters infrastructure/environments/shared.bicepparam
+```
 
 ## Administrador do SQL
 
@@ -67,8 +82,8 @@ az group delete --name rg-payments-dev --yes
    arquivo `/infrastructure/azure-pipelines.infra.yml`. Renomeie para `payments-infra`.
 3. **Variáveis do pipeline** (Edit > Variables): `SQL_ADMIN_LOGIN` e `SQL_ADMIN_OBJECT_ID`
    (os mesmos valores do uso local; não são secretos).
-4. **Environments** (Pipelines > Environments): `payments-dev`, `payments-qa` e `payments-prod`.
-   Em qa e prod, adicione **Approvals and checks > Approvals** para exigir aprovação manual.
+4. **Environments** (Pipelines > Environments): `payments-dev`, `payments-qa`, `payments-prod` e `payments-shared`.
+   Em qa, prod e shared, adicione **Approvals and checks > Approvals** para exigir aprovação manual.
    (Se não existirem, o primeiro run cria, sem aprovação.)
 
 ## Subir, testar, derrubar

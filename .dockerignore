@@ -1,0 +1,12 @@
+# Contexto do docker build = raiz do repositório. Só o necessário para compilar.
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/appsettings.Development.json
+.git/
+.env
+.env.*
+tests/
+infrastructure/
+*.md

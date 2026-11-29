@@ -56,3 +56,20 @@ Nova migration:
 ```powershell
 dotnet ef migrations add <Nome> --project src/Payments.Api --output-dir Features/Payments/Persistence/Migrations
 ```
+
+## Imagens Docker
+
+Na raiz do repositório (o contexto do build é a raiz):
+
+```powershell
+docker build -f src/Payments.Api/Dockerfile -t payments-api:local .
+docker build -f src/Sales.Api/Dockerfile -t sales-api:local .
+
+# Payments em container, usando o SQL Server do docker compose
+docker run --rm -p 8081:8080 -e "ConnectionStrings__Payments=Server=host.docker.internal,1433;Database=Payments;User Id=sa;Password=<sua-senha>;TrustServerCertificate=True" payments-api:local
+```
+
+Probes: `GET /health/live` (processo de pé) e `GET /health/ready` (Payments: verifica o banco; 503 se estiver fora).
+
+O pipeline de CI gera as duas imagens em todo build e as publica no Azure Container Registry
+a partir da `main`, com a tag igual ao commit.

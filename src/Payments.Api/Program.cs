@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Payments.Api.Features.Payments;
 using Payments.Api.Features.Payments.Persistence;
 using Payments.Api.Features.Payments.Reconciliation;
+using Payments.Api.Health;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,12 +15,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 // Com connection string: SQL Server (local no Docker, Azure SQL na nuvem).
 // Sem ela: armazenamento em memória, usado nos testes que não precisam de banco.
+var healthChecks = builder.Services.AddHealthChecks();
+
 var connectionString = builder.Configuration.GetConnectionString("Payments");
 if (connectionString is not null)
 {
     builder.Services.AddDbContext<PaymentsDbContext>(options =>
         options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
     builder.Services.AddScoped<IPaymentStore, SqlPaymentStore>();
+    healthChecks.AddDbContextCheck<PaymentsDbContext>("sql", tags: [HealthEndpoints.ReadyTag]);
 }
 else
 {
@@ -73,5 +77,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapPayments();
+app.MapHealthEndpoints();
 
 await app.RunAsync();
