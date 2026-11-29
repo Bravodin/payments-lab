@@ -3,6 +3,7 @@ targetScope = 'subscription'
 @description('Ambiente de destino.')
 @allowed([
   'dev'
+  'qa'
   'prod'
 ])
 param environment string
