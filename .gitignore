@@ -485,3 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Bicep: JSON gerado por "az bicep build"
+infrastructure/main.json
+
+# Logs de debug do Azure CLI
+*-debug.txt
