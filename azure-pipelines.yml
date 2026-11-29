@@ -1,0 +1,67 @@
+# CI: build e testes da solução em todo push na main e em todo PR para a main.
+#
+# No Azure Repos, o gatilho de PR não vem deste arquivo: ele é configurado na
+# política da branch main (Repos > Branches > main > Branch policies > Build validation).
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none # ver comentário acima
+
+pool:
+  # Linux: tem Docker, necessário para os testes com Testcontainers (SQL Server).
+  vmImage: ubuntu-latest
+
+variables:
+  buildConfiguration: Release
+  solution: PaymentsPlatform.slnx
+  testResults: $(Agent.TempDirectory)/TestResults
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  - job: build_and_test
+    displayName: Build e testes
+    timeoutInMinutes: 20
+    steps:
+      - checkout: self
+        fetchDepth: 1
+
+      - task: UseDotNet@2
+        displayName: Instalar .NET SDK (global.json)
+        inputs:
+          packageType: sdk
+          useGlobalJson: true
+
+      - script: dotnet restore $(solution)
+        displayName: Restore
+
+      # Avisos já são tratados como erros (Directory.Build.props).
+      - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
+        displayName: Build
+
+      - script: >
+          dotnet test $(solution)
+          --configuration $(buildConfiguration)
+          --no-build
+          --logger trx
+          --results-directory $(testResults)
+          --collect "XPlat Code Coverage"
+        displayName: Testes (inclui SQL Server via Testcontainers)
+
+      - task: PublishTestResults@2
+        displayName: Publicar resultados dos testes
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: VSTest
+          testResultsFiles: '**/*.trx'
+          searchFolder: $(testResults)
+          failTaskOnFailedTests: true
+
+      - task: PublishCodeCoverageResults@2
+        displayName: Publicar cobertura de código
+        condition: succeededOrFailed()
+        inputs:
+          summaryFileLocation: $(testResults)/**/coverage.cobertura.xml
