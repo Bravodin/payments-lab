@@ -1,5 +1,6 @@
 // Recursos compartilhados entre os ambientes (dev, qa e prod).
-// A mesma imagem é promovida de um ambiente para o outro, então o registry é um só.
+// - Registry: a mesma imagem é promovida de um ambiente para o outro.
+// - Identidades dos Jobs de migrations: sobrevivem ao destroy dos ambientes.
 targetScope = 'subscription'
 
 @description('Região dos recursos.')
@@ -9,6 +10,13 @@ param location string = 'brazilsouth'
 @minLength(3)
 @maxLength(12)
 param workload string = 'payments'
+
+@description('Ambientes que terão identidade de migrations.')
+param environments array = [
+  'dev'
+  'qa'
+  'prod'
+]
 
 var tags = {
   workload: workload
@@ -33,6 +41,18 @@ module acr 'modules/acr.bicep' = {
   }
 }
 
+module migratorIdentities 'modules/sql-migrator-identities.bicep' = {
+  name: 'sql-migrator-identities'
+  scope: resourceGroup
+  params: {
+    location: location
+    workload: workload
+    environments: environments
+    tags: tags
+  }
+}
+
 output resourceGroupName string = resourceGroup.name
 output acrName string = acr.outputs.name
 output acrLoginServer string = acr.outputs.loginServer
+output migratorIdentities array = migratorIdentities.outputs.identities

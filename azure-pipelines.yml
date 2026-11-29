@@ -1,4 +1,6 @@
-# CI: build e testes da solução em todo push na main e em todo PR para a main.
+# CI/CD da plataforma.
+#   CI (todo build): build, testes e imagens. Na main, publica as imagens no ACR.
+#   CD (só na main): deploy em dev; qa e prod depois, com aprovação nos Environments.
 #
 # No Azure Repos, o gatilho de PR não vem deste arquivo: ele é configurado na
 # política da branch main (Repos > Branches > main > Branch policies > Build validation).
@@ -26,109 +28,129 @@ variables:
   acrLoginServer: $(acrName).azurecr.io
   # Tag = commit: a imagem no registry é exatamente o código testado.
   imageTag: $(Build.SourceVersion)
+  isMain: $[and(eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))]
 
-jobs:
-  - job: build_and_test
-    displayName: Build e testes
-    timeoutInMinutes: 20
-    steps:
-      - checkout: self
-        fetchDepth: 1
+stages:
+  - stage: ci
+    displayName: CI
+    jobs:
+      - job: build_and_test
+        displayName: Build e testes
+        timeoutInMinutes: 20
+        steps:
+          - checkout: self
+            fetchDepth: 1
 
-      - task: UseDotNet@2
-        displayName: Instalar .NET SDK (global.json)
-        inputs:
-          packageType: sdk
-          useGlobalJson: true
+          - task: UseDotNet@2
+            displayName: Instalar .NET SDK (global.json)
+            inputs:
+              packageType: sdk
+              useGlobalJson: true
 
-      - script: dotnet restore $(solution)
-        displayName: Restore
+          - script: dotnet restore $(solution)
+            displayName: Restore
 
-      # Avisos já são tratados como erros (Directory.Build.props).
-      - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
-        displayName: Build
+          # Avisos já são tratados como erros (Directory.Build.props).
+          - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
+            displayName: Build
 
-      - script: >
-          dotnet test $(solution)
-          --configuration $(buildConfiguration)
-          --no-build
-          --logger trx
-          --results-directory $(testResults)
-          --collect "XPlat Code Coverage"
-        displayName: Testes (inclui SQL Server via Testcontainers)
+          - script: >
+              dotnet test $(solution)
+              --configuration $(buildConfiguration)
+              --no-build
+              --logger trx
+              --results-directory $(testResults)
+              --collect "XPlat Code Coverage"
+            displayName: Testes (inclui SQL Server via Testcontainers)
 
-      - task: PublishTestResults@2
-        displayName: Publicar resultados dos testes
-        condition: succeededOrFailed()
-        inputs:
-          testResultsFormat: VSTest
-          testResultsFiles: '**/*.trx'
-          searchFolder: $(testResults)
-          failTaskOnFailedTests: true
+          - task: PublishTestResults@2
+            displayName: Publicar resultados dos testes
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: '**/*.trx'
+              searchFolder: $(testResults)
+              failTaskOnFailedTests: true
 
-      - task: PublishCodeCoverageResults@2
-        displayName: Publicar cobertura de código
-        condition: succeededOrFailed()
-        inputs:
-          summaryFileLocation: $(testResults)/**/coverage.cobertura.xml
+          - task: PublishCodeCoverageResults@2
+            displayName: Publicar cobertura de código
+            condition: succeededOrFailed()
+            inputs:
+              summaryFileLocation: $(testResults)/**/coverage.cobertura.xml
 
-      # Executável que aplica as migrations: efbundle --connection "<connection string>".
-      # Gerado também em PR (para validar); publicado só a partir da main.
-      # Quem aplica é um Job dentro do AKS (o SQL não tem acesso público).
-      - script: |
-          dotnet tool restore
-          dotnet restore src/Payments.Api --runtime linux-x64
-          dotnet ef migrations bundle \
-            --project src/Payments.Api \
-            --configuration $(buildConfiguration) \
-            --runtime linux-x64 \
-            --self-contained \
-            --output $(Build.ArtifactStagingDirectory)/migrations/payments-efbundle \
-            --force
-        displayName: Gerar migration bundle (Payments)
+      # Imagens: geradas em todo build (valida os Dockerfiles);
+      # publicadas no ACR só a partir da main, depois dos testes passarem.
+      # payments-migrations = migration bundle + sqlcmd, usada pelo Job no AKS.
+      - job: images
+        displayName: Imagens
+        dependsOn: build_and_test
+        timeoutInMinutes: 25
+        strategy:
+          matrix:
+            payments:
+              dockerfile: src/Payments.Api/Dockerfile
+              image: payments-api
+            payments_migrations:
+              dockerfile: src/Payments.Api/Dockerfile.migrations
+              image: payments-migrations
+            sales:
+              dockerfile: src/Sales.Api/Dockerfile
+              image: sales-api
+        steps:
+          - checkout: self
+            fetchDepth: 1
 
-      - task: PublishPipelineArtifact@1
-        displayName: Publicar migration bundle
-        condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
-        inputs:
-          targetPath: $(Build.ArtifactStagingDirectory)/migrations
-          artifact: payments-migrations
+          - script: >
+              docker build
+              --file $(dockerfile)
+              --tag $(acrLoginServer)/$(image):$(imageTag)
+              --label org.opencontainers.image.revision=$(Build.SourceVersion)
+              --label org.opencontainers.image.source=$(Build.Repository.Uri)
+              .
+            displayName: docker build $(image)
 
-  # Imagens das APIs: geradas em todo build (valida o Dockerfile);
-  # publicadas no ACR só a partir da main, depois dos testes passarem.
-  - job: images
-    displayName: Imagens
-    dependsOn: build_and_test
-    timeoutInMinutes: 20
-    strategy:
-      matrix:
-        payments:
-          project: Payments.Api
-          image: payments-api
-        sales:
-          project: Sales.Api
-          image: sales-api
-    steps:
-      - checkout: self
-        fetchDepth: 1
+          - task: AzureCLI@2
+            displayName: docker push $(image)
+            condition: and(succeeded(), eq(variables.isMain, true))
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              # Login com a identidade da service connection: sem usuário/senha do registry.
+              inlineScript: |
+                az acr login --name $(acrName)
+                docker push $(acrLoginServer)/$(image):$(imageTag)
 
-      - script: >
-          docker build
-          --file src/$(project)/Dockerfile
-          --tag $(acrLoginServer)/$(image):$(imageTag)
-          --label org.opencontainers.image.revision=$(Build.SourceVersion)
-          --label org.opencontainers.image.source=$(Build.Repository.Uri)
-          .
-        displayName: docker build $(image)
+  # CD: um estágio por ambiente, em sequência. A aprovação de qa e prod é
+  # configurada nos Environments (Pipelines > Environments > Approvals and checks).
+  # Ambiente sem cluster (não provisionado ou derrubado) é ignorado com aviso.
+  - ${{ each env in split('dev,qa,prod', ',') }}:
+      - stage: deploy_${{ env }}
+        displayName: Deploy ${{ env }}
+        ${{ if eq(env, 'dev') }}:
+          dependsOn: ci
+        ${{ if eq(env, 'qa') }}:
+          dependsOn: deploy_dev
+        ${{ if eq(env, 'prod') }}:
+          dependsOn: deploy_qa
+        condition: and(succeeded(), eq(variables.isMain, true))
+        jobs:
+          - deployment: deploy
+            displayName: Deploy Payments.Api (${{ env }})
+            environment: payments-${{ env }}
+            timeoutInMinutes: 30
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                      fetchDepth: 1
 
-      - task: AzureCLI@2
-        displayName: docker push $(image)
-        condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
-        inputs:
-          azureSubscription: $(serviceConnection)
-          scriptType: bash
-          scriptLocation: inlineScript
-          # Login com a identidade da service connection: sem usuário/senha do registry.
-          inlineScript: |
-            az acr login --name $(acrName)
-            docker push $(acrLoginServer)/$(image):$(imageTag)
+                    - task: AzureCLI@2
+                      displayName: Migrations + API
+                      inputs:
+                        azureSubscription: $(serviceConnection)
+                        scriptType: bash
+                        scriptLocation: scriptPath
+                        scriptPath: deploy/deploy.sh
+                        arguments: ${{ env }} $(imageTag)

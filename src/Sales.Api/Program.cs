@@ -15,7 +15,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// No cluster o TLS termina no ingress; o redirecionamento só faz sentido rodando local.
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.MapHealthEndpoints();
 

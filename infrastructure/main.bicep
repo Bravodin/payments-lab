@@ -44,6 +44,12 @@ param sqlMaxVCores int = 1
 @description('Minutos sem uso até o banco pausar.')
 param sqlAutoPauseDelayMinutes int = 60
 
+@description('Tamanho das VMs dos nós do AKS. O AKS só aceita família D nesta assinatura/região.')
+param aksNodeVmSize string = 'Standard_D2as_v4'
+
+@description('Quantidade de nós do AKS. Com 2 vCPUs por nó, os componentes do próprio AKS ocupam quase um nó inteiro: 2 é o mínimo para as cargas caberem.')
+param aksNodeCount int = 2
+
 var namePrefix = '${workload}-${environment}'
 var tags = {
   workload: workload
@@ -63,6 +69,8 @@ module workloadResources 'modules/workload.bicep' = {
   params: {
     location: location
     namePrefix: namePrefix
+    environment: environment
+    workload: workload
     tags: tags
     addressPrefix: addressPrefix
     aksSubnetPrefix: aksSubnetPrefix
@@ -72,6 +80,9 @@ module workloadResources 'modules/workload.bicep' = {
     sqlEntraAdminType: sqlEntraAdminType
     sqlMaxVCores: sqlMaxVCores
     sqlAutoPauseDelayMinutes: sqlAutoPauseDelayMinutes
+    aksNodeVmSize: aksNodeVmSize
+    aksNodeCount: aksNodeCount
+    acrName: 'acr${workload}${uniqueString(subscription().id)}'
   }
 }
 
@@ -79,3 +90,7 @@ output resourceGroupName string = resourceGroup.name
 output vnetName string = workloadResources.outputs.vnetName
 output sqlServerFqdn string = workloadResources.outputs.sqlServerFqdn
 output sqlDatabaseName string = workloadResources.outputs.sqlDatabaseName
+output aksName string = workloadResources.outputs.aksName
+output apiIdentityName string = workloadResources.outputs.apiIdentityName
+output apiClientId string = workloadResources.outputs.apiClientId
+output migratorClientId string = workloadResources.outputs.migratorClientId

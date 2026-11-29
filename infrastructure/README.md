@@ -108,3 +108,54 @@ az sql server show -g rg-payments-dev -n <servidor> --query publicNetworkAccess 
 # registro do DNS privado: deve apontar para um IP 10.x.4.x
 az network private-dns record-set a list -g rg-payments-dev -z privatelink.database.windows.net -o table
 ```
+
+## AKS e deploy (work item 46)
+
+Cada ambiente ganha um AKS (`aks-payments-<amb>`) na `snet-aks`:
+
+| Item | Detalhe |
+|---|---|
+| Nós | 2 × `Standard_D2as_v4` (os componentes do próprio AKS ocupam quase 1 nó de 2 vCPUs). O AKS não aceita família B nesta assinatura |
+| Rede | Azure CNI Overlay: nós na `snet-aks`, pods em 192.168.0.0/16 |
+| Imagens | identidade dos nós com **AcrPull** no ACR compartilhado |
+| Ingress | add-on App Routing (NGINX gerenciado), IP público |
+| Identidades | **Workload Identity**: `id-payments-<amb>-api` (API) e `id-payments-sql-migrator-<amb>` (Job de migrations, em `rg-payments-shared`) |
+
+### Acesso ao SQL sem senha
+
+- Administrador do SQL: grupo do Entra **`sg-payments-sql-admins`**, com as pessoas e as
+  identidades `id-payments-sql-migrator-*` como membros (inclusão feita uma vez, fora do Bicep).
+- O Job de migrations (admin via grupo) aplica as migrations e cria o usuário da API
+  (`deploy/migrations/grant-api-user.sql`) só com `db_datareader` e `db_datawriter`:
+  a API não altera o schema.
+
+Variáveis do pipeline de infraestrutura (e para uso local):
+
+| Variável | Valor |
+|---|---|
+| `SQL_ADMIN_LOGIN` | `sg-payments-sql-admins` |
+| `SQL_ADMIN_OBJECT_ID` | Object ID do grupo (`az ad group show -g sg-payments-sql-admins --query id -o tsv`) |
+| `SQL_ADMIN_TYPE` | `Group` |
+
+### Deploy
+
+O pipeline principal (`azure-pipelines.yml`) faz, a cada merge na `main`:
+CI → imagens no ACR (`payments-api`, `payments-migrations`, `sales-api`) → deploy em dev →
+qa → prod (aprovação nos Environments). Ambiente sem cluster é ignorado com aviso.
+
+O deploy (`deploy/deploy.sh <amb> <tag>`, também roda local com `az` + `kubectl`):
+
+1. Job `payments-migrations`: se falhar, o deploy para e a versão anterior da API continua no ar.
+2. API com 2 réplicas, rolling update sem indisponibilidade (`maxUnavailable: 0`).
+   Se as novas réplicas não ficarem prontas (`/health/ready`), faz `rollout undo`.
+
+Rollback manual: rodar o deploy com a tag (commit) anterior.
+
+### Custo
+
+Os 2 nós custam ~R$ 30/dia. Sem uso, desligue o cluster (para de cobrar as VMs):
+
+```powershell
+az aks stop  -g rg-payments-dev -n aks-payments-dev
+az aks start -g rg-payments-dev -n aks-payments-dev
+```
