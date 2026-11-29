@@ -1,6 +1,27 @@
 @Payments.Api_HostAddress = http://localhost:5125
 
-GET {{Payments.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+# Repita a mesma chamada: devolve o mesmo pagamento, sem nova cobrança.
+POST {{Payments.Api_HostAddress}}/payments
+Content-Type: application/json
+Idempotency-Key: pedido-1-tentativa-1
+
+{
+  "orderId": "3f2c1a9e-6b7d-4e8f-9a0b-1c2d3e4f5a6b",
+  "amount": 99.90,
+  "currency": "BRL"
+}
+
+###
+
+# Mesma chave com outro valor: 422.
+POST {{Payments.Api_HostAddress}}/payments
+Content-Type: application/json
+Idempotency-Key: pedido-1-tentativa-1
+
+{
+  "orderId": "3f2c1a9e-6b7d-4e8f-9a0b-1c2d3e4f5a6b",
+  "amount": 500,
+  "currency": "BRL"
+}
 
 ###
