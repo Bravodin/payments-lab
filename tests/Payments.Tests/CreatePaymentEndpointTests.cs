@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,8 +23,10 @@ public sealed class CreatePaymentEndpointTests : IDisposable
 
     public CreatePaymentEndpointTests()
     {
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
+        // Ambiente "Testing": sem connection string, a API usa o armazenamento em memória.
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseEnvironment("Testing")
+            .ConfigureTestServices(services =>
                 services.AddSingleton<IPaymentProvider>(_provider)));
         _client = _factory.CreateClient();
     }

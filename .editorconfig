@@ -1,0 +1,5 @@
+root = true
+
+# Migrations são geradas pelo "dotnet ef": analisadores não se aplicam.
+[**/Migrations/*.cs]
+generated_code = true

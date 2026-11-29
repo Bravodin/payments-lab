@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using Payments.Api.Features.Payments;
+using Payments.Api.Features.Payments.Persistence;
 using Payments.Api.Features.Payments.Reconciliation;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,8 +12,21 @@ builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// Singleton: o armazenamento em memória precisa ser o mesmo para todas as requisições.
-builder.Services.AddSingleton<IPaymentStore, InMemoryPaymentStore>();
+// Com connection string: SQL Server (local no Docker, Azure SQL na nuvem).
+// Sem ela: armazenamento em memória, usado nos testes que não precisam de banco.
+var connectionString = builder.Configuration.GetConnectionString("Payments");
+if (connectionString is not null)
+{
+    builder.Services.AddDbContext<PaymentsDbContext>(options =>
+        options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+    builder.Services.AddScoped<IPaymentStore, SqlPaymentStore>();
+}
+else
+{
+    // Singleton: o armazenamento em memória precisa ser o mesmo para todas as requisições.
+    builder.Services.AddSingleton<IPaymentStore, InMemoryPaymentStore>();
+}
+
 builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<CreatePaymentHandler>();
 
@@ -33,13 +48,30 @@ builder.Services.AddHostedService<ReconciliationWorker>();
 
 var app = builder.Build();
 
+if (connectionString is null)
+{
+#pragma warning disable CA1848 // Mensagem única na partida: não compensa um LoggerMessage.
+    app.Logger.LogWarning(
+        "ConnectionStrings:Payments não configurada: usando armazenamento EM MEMÓRIA (dados somem ao reiniciar). " +
+        "Para usar o SQL Server local, configure o dotnet user-secrets (veja o README).");
+#pragma warning restore CA1848
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // Só em desenvolvimento: cria/atualiza o banco local ao subir.
+    // Em Azure, as migrations rodam no pipeline, antes do deploy.
+    if (connectionString is not null)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PaymentsDbContext>().Database.MigrateAsync();
+    }
 }
 
 app.UseHttpsRedirection();
 
 app.MapPayments();
 
-app.Run();
+await app.RunAsync();
