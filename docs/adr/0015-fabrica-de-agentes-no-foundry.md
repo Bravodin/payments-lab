@@ -16,8 +16,8 @@ observável), e o segundo agente deve sair bem mais rápido que o primeiro.
 - **Microsoft Foundry** (recurso `AIServices` + projeto) em Brazil South, num resource group
   próprio (`rg-payments-ai-dev`), criado pelo Bicep (`deployAi`). **Sem chave**
   (`disableLocalAuth`): só Microsoft Entra ID, como SQL, Service Bus e App Insights.
-- Modelo **`gpt-5-mini`** (GlobalStandard): já tem cota na assinatura e custa por token; o
-  `gpt-5.4-mini` tem cota zero. Trocar de modelo é mudar uma linha no `agent.json`.
+- Modelos com cota já liberada (o `gpt-5.4-mini` tem cota zero): o agente usa **`gpt-4.1-mini`**,
+  escolhido pela avaliação (ADR 0016); o `gpt-5-mini` é o juiz. Trocar é uma linha no `agent.json`.
 - **Agente como código** (`ai/agents/<agente>/`): `agent.json` (nome, modelo),
   `instructions.md` (prompt versionado) e `openapi.json` (tools). Um único
   `ai/publish-agent.sh` publica qualquer agente como **nova versão** no Foundry Agent Service:

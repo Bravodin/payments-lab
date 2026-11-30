@@ -24,3 +24,4 @@ param storefrontCustomDomain = readEnvironmentVariable('STOREFRONT_DOMAIN', '')
 
 // Fábrica de agentes (Microsoft Foundry): só em dev por enquanto.
 param deployAi = true
+param pipelineObjectId = readEnvironmentVariable('PIPELINE_SP_OBJECT_ID', '')

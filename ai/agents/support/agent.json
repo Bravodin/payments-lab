@@ -1,6 +1,6 @@
 {
   "name": "payments-support",
   "description": "Suporte da lojinha: responde sobre o status de pedidos e pagamentos (somente leitura).",
-  "model": "gpt-5-mini",
+  "model": "gpt-4.1-mini",
   "toolName": "orders"
 }

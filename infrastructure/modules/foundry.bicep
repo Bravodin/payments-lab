@@ -1,6 +1,6 @@
-// Microsoft Foundry: recurso (AIServices) + projeto + deploy do modelo.
+// Microsoft Foundry: recurso (AIServices) + projeto + deploy dos modelos.
 // Base da "fábrica de agentes": cada agente novo nasce dentro deste projeto,
-// usando o mesmo modelo, a mesma identidade e a mesma observabilidade.
+// usando os mesmos modelos, a mesma identidade e a mesma observabilidade.
 
 @description('Região. Brazil South tem os modelos GPT em GlobalStandard.')
 param location string
@@ -10,14 +10,14 @@ param namePrefix string
 
 param tags object
 
-@description('Modelo do agente (formato OpenAI). Só modelos com cota já liberada em Brazil South: gpt-5-mini ou gpt-4.1-mini (o gpt-5.4-mini tem cota zero nesta assinatura).')
-param modelName string = 'gpt-5-mini'
-
-@description('Versão do modelo.')
-param modelVersion string = '2025-08-07'
-
-@description('Capacidade em milhares de tokens por minuto. Só se paga o que for usado.')
-param modelCapacity int = 50
+@description('''Modelos (formato OpenAI). Só modelos com cota já liberada em Brazil South (o gpt-5.4-mini tem cota zero).
+- gpt-4.1-mini: agentes. Escolhido pela avaliação: chamou a tool 10/10 vezes; o gpt-5-mini parava em "vou verificar" sem chamar a tool em 37% a 50% das vezes (3 a 4 de 8).
+- gpt-5-mini: juiz da avaliação (modelo diferente do avaliado).
+capacity = milhares de tokens por minuto; só se paga o que for usado.''')
+param models array = [
+  { name: 'gpt-4.1-mini', version: '2025-04-14', capacity: 50 }
+  { name: 'gpt-5-mini', version: '2025-08-07', capacity: 50 }
+]
 
 @description('Object ID de quem pode usar os agentes e o modelo (grupo de administradores do ambiente).')
 param developersObjectId string
@@ -66,26 +66,28 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
   }
 }
 
-resource model 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+// Uma operação por vez no recurso (batchSize 1, depois do projeto): em paralelo, o Azure recusa
+// com "Another operation is in progress".
+@batchSize(1)
+resource modelDeployments 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = [for m in models: {
   parent: account
-  name: modelName
-  // Uma operação por vez no recurso: em paralelo com o projeto, o Azure recusa ("Another operation is in progress").
+  name: m.name
   dependsOn: [
     project
   ]
   sku: {
     name: 'GlobalStandard'
-    capacity: modelCapacity
+    capacity: m.capacity
   }
   properties: {
     model: {
       format: 'OpenAI'
-      name: modelName
-      version: modelVersion
+      name: m.name
+      version: m.version
     }
     versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
   }
-}
+}]
 
 // Foundry User (antigo Azure AI User): criar e executar agentes e chamar o modelo, sem administrar o recurso.
 var foundryUserRoleId = '53ca6127-db72-4b80-b1b0-d745d6d5456d'
@@ -100,7 +102,20 @@ resource developersAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' =
   }
 }
 
+@description('Object ID da identidade do pipeline (service connection): avalia e publica agentes. Vazio = sem acesso.')
+param automationObjectId string = ''
+
+resource automationAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(automationObjectId)) {
+  scope: account
+  name: guid(account.id, automationObjectId, foundryUserRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', foundryUserRoleId)
+    principalId: automationObjectId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 output accountName string = account.name
 output projectName string = project.name
 output projectEndpoint string = 'https://${accountName}.services.ai.azure.com/api/projects/${project.name}'
-output modelDeploymentName string = model.name
+output modelDeploymentNames array = [for (m, i) in models: modelDeployments[i].name]

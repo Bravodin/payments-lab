@@ -78,6 +78,60 @@ stages:
             inputs:
               summaryFileLocation: $(testResults)/**/coverage.cobertura.xml
 
+      # Fábrica de agentes: avalia cada agente (ai/agents/*) antes de ele ir para o ar.
+      # Só roda quando a mudança mexe em agentes (ai/ ou o gateway dos agentes): o resto
+      # dos PRs não depende do ambiente dev estar ligado.
+      # PR: publica "<agente>-candidate" e avalia. main: avalia e, se aprovado, publica o oficial.
+      - job: agents_eval
+        displayName: Avaliação dos agentes (Foundry)
+        steps:
+          - checkout: self
+            fetchDepth: 0
+
+          - bash: |
+              if [ "$(Build.Reason)" = "PullRequest" ]; then
+                base="origin/$(echo "$(System.PullRequest.TargetBranch)" | sed 's#^refs/heads/##')"
+              else
+                base="HEAD~1"
+              fi
+              changed="$(git diff --name-only "$base"...HEAD -- ai infrastructure/modules/agent-gateway* | head -50)"
+              echo "$changed"
+              if [ -n "$changed" ]; then
+                echo "##vso[task.setvariable variable=agentsChanged]true"
+              else
+                echo "Nenhuma mudança em agentes: avaliação pulada."
+              fi
+            displayName: Mudou algum agente?
+
+          - task: AzureCLI@2
+            displayName: Avaliar (e publicar, na main)
+            condition: and(succeeded(), eq(variables.agentsChanged, 'true'))
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                publish=""
+                [ "$(isMain)" = "True" ] && publish="--publish"
+                mkdir -p "$(Agent.TempDirectory)/agents-eval"
+                for cases in ai/agents/*/eval/cases.json; do
+                  dir="$(dirname "$(dirname "$cases")")"
+                  echo "##[group]$dir"
+                  JUNIT_FILE="$(Agent.TempDirectory)/agents-eval/$(basename "$dir").xml"                     bash ai/evaluate-agent.sh "$dir" dev $publish
+                  echo "##[endgroup]"
+                done
+
+          - task: PublishTestResults@2
+            displayName: Publicar avaliação dos agentes
+            condition: and(succeededOrFailed(), eq(variables.agentsChanged, 'true'))
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: '*.xml'
+              searchFolder: $(Agent.TempDirectory)/agents-eval
+              testRunTitle: Avaliação dos agentes
+              failTaskOnFailedTests: true
+
       # Imagens: geradas em todo build (valida os Dockerfiles);
       # publicadas no ACR só a partir da main, depois dos testes passarem.
       # payments-migrations = migration bundle + sqlcmd, usada pelo Job no AKS.

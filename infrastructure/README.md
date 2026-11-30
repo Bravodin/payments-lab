@@ -225,8 +225,8 @@ Com `deployAi = true` (só em dev), o `main.bicep` cria o resource group `rg-pay
 |---|---|
 | Foundry (`Microsoft.CognitiveServices/accounts`, kind `AIServices`) | Brazil South; **sem chave** (`disableLocalAuth`): acesso só por Microsoft Entra ID |
 | Projeto `proj-payments-dev-agents` | onde nascem os agentes (suporte, operações) |
-| Modelo `gpt-5-mini` (GlobalStandard, 50K tokens/min) | a assinatura tem cota zero para o `gpt-5.4-mini`; trocar é só mudar `modelName`/`modelVersion` |
-| Papel **Foundry User** para o grupo de administradores | cria e executa agentes sem administrar o recurso |
+| Modelos `gpt-4.1-mini` (agentes) e `gpt-5-mini` (juiz da avaliação), GlobalStandard, 50K tokens/min cada | só modelos com cota já liberada (o `gpt-5.4-mini` tem cota zero); lista no parâmetro `models` |
+| Papel **Foundry User** para o grupo de administradores e para a identidade do pipeline (`PIPELINE_SP_OBJECT_ID`) | cria, avalia e executa agentes sem administrar o recurso |
 
 Custo parado: zero (paga só por token usado). Resource group separado: dá para apagar a fábrica sem tocar nas APIs.
 

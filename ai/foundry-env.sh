@@ -13,5 +13,7 @@ PROJECT="${PROJECT##*/}"
 PROJECT_ENDPOINT="https://$ACCOUNT.services.ai.azure.com/api/projects/$PROJECT"
 # Tools dos agentes: rota própria no API Management (modules/agent-gateway.bicep).
 API_URL="$(retry az apim list -g "$APP_RG" --query '[0].gatewayUrl' -o tsv)/agents"
+# API pública da lojinha (usada pela avaliação para criar um pedido de teste).
+STORE_API_URL="${API_URL%/agents}/api"
 
 foundry_token() { retry az account get-access-token --resource https://ai.azure.com --query accessToken -o tsv; }

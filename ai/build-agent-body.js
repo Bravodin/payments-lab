@@ -17,5 +17,12 @@ if (fs.existsSync(path.join(dir, "openapi.json"))) {
 
 fs.writeFileSync(out, JSON.stringify({
   description: agent.description,
-  definition: { kind: "prompt", model: agent.model, instructions: read("instructions.md"), tools },
+  definition: {
+    kind: "prompt",
+    model: agent.model,
+    instructions: read("instructions.md"),
+    tools,
+    // Esforço de raciocínio do modelo (opcional no agent.json): mais esforço = decide melhor quando usar a tool.
+    ...(agent.reasoningEffort ? { reasoning: { effort: agent.reasoningEffort } } : {}),
+  },
 }));
