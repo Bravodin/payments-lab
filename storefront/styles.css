@@ -112,3 +112,29 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 0
 .side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
 .side li { border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 10px; padding: .55rem .8rem; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: .8em; background: #eef1f8; padding: 0 .25rem; border-radius: 4px; }
+
+/* Fluxograma da arquitetura */
+.arch-diagram { padding: 1rem 1.5rem 0; }
+.diagram { width: 100%; height: auto; display: block; }
+.diagram .zone { fill: #f3f6ff; stroke: #c9d3f5; stroke-dasharray: 6 4; }
+.diagram .zone.private { fill: #eef8f2; stroke: #b6dec6; }
+.diagram .zone-label { font-size: 12px; fill: var(--muted); font-weight: 600; }
+.diagram .node rect { stroke-width: 1.5; }
+.diagram .node text { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--text); }
+.diagram .node text.sub { font-size: 11px; font-weight: 400; fill: var(--muted); }
+.diagram .client rect { fill: #fff; stroke: #1d2433; }
+.diagram .edge rect { fill: #fff; stroke: #8aa0e6; }
+.diagram .app rect { fill: #e8eeff; stroke: var(--primary); }
+.diagram .bus rect { fill: #fff6e5; stroke: #d49a2a; }
+.diagram .data rect { fill: #e3f5ec; stroke: var(--ok); }
+.diagram .support rect { fill: #f6f7fb; stroke: #c7cbd6; stroke-dasharray: 4 3; }
+.diagram .edge-line { fill: none; stroke: #9aa3b5; stroke-width: 1.6; }
+.diagram .edge-line.strong { stroke: var(--primary); stroke-width: 2.2; }
+.diagram .edge-line.db { stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 4; }
+.diagram .edge-line.secret { stroke: #8a6dd1; stroke-width: 1.8; stroke-dasharray: 3 3; }
+.diagram .arrowhead { fill: #6b7385; }
+.diagram .edge-label { font-size: 11px; fill: #3d4660; font-weight: 600; }
+.legend { margin: .75rem 1.5rem 0; padding-left: 1.2rem; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.legend li { margin-bottom: .2rem; }
+.arch-body { grid-template-columns: 1fr; }
+.side { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .6rem; }
