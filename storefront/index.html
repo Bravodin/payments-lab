@@ -111,7 +111,7 @@
         <g class="node data"><rect x="810" y="535" width="160" height="58" rx="10" /><text x="890" y="560">Key Vault</text><text class="sub" x="890" y="579">chave do provedor</text></g>
 
         <!-- Apoio -->
-        <g class="node support"><rect x="15" y="620" width="210" height="52" rx="10" /><text x="120" y="643">Entra · Workload Identity</text><text class="sub" x="120" y="661">sem senhas</text></g>
+        <g class="node support"><rect x="15" y="620" width="210" height="52" rx="10" /><text x="120" y="643">Microsoft Entra ID</text><text class="sub" x="120" y="661">Workload ID · sem senhas</text></g>
         <g class="node support"><rect x="245" y="620" width="190" height="52" rx="10" /><text x="340" y="643">Application Insights</text><text class="sub" x="340" y="661">1 compra = 1 trace</text></g>
         <g class="node support"><rect x="455" y="620" width="190" height="52" rx="10" /><text x="550" y="643">Azure DevOps + ACR</text><text class="sub" x="550" y="661">CI/CD · imagens</text></g>
 
@@ -160,7 +160,7 @@
         <ul class="side">
           <li><strong>Azure SQL</strong><span>Bancos <code>Sales</code> e <code>Payments</code> separados. Só pela rede privada (private endpoint).</span></li>
           <li><strong>Azure Key Vault</strong><span>Segredos de terceiros (chave do provedor). Só pela rede privada.</span></li>
-          <li><strong>Microsoft Entra + Workload Identity</strong><span>Cada carga tem identidade própria. Nenhuma senha no código, no cluster ou no pipeline.</span></li>
+          <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Cada carga tem identidade própria. Nenhuma senha no código, no cluster ou no pipeline.</span></li>
           <li><strong>AKS</strong><span>2 nós Azure Linux 3.0, 2 réplicas por API, migrations por Job antes de cada deploy.</span></li>
           <li><strong>Application Insights</strong><span>OpenTelemetry: uma compra = um trace, atravessando as filas.</span></li>
           <li><strong>Azure DevOps</strong><span>Repos + Pipelines: testes, imagens no Container Registry, deploy dev → qa → prod.</span></li>
@@ -187,29 +187,37 @@
     <footer class="glossary">
       <h2>Glossário</h2>
       <dl>
-        <div><dt>ACR</dt><dd>Azure Container Registry: guarda as imagens Docker das APIs, uma por commit.</dd></div>
-        <div><dt>ADR</dt><dd>Architecture Decision Record: documento curto que registra uma decisão de arquitetura e o porquê.</dd></div>
-        <div><dt>AKS</dt><dd>Azure Kubernetes Service: Kubernetes gerenciado pela Azure, onde rodam as APIs em containers.</dd></div>
-        <div><dt>API Management</dt><dd>Gateway de APIs da Azure: HTTPS, CORS e, se preciso, limites e chaves de acesso.</dd></div>
-        <div><dt>Bicep</dt><dd>Linguagem da Azure para descrever infraestrutura como código (IaC).</dd></div>
-        <div><dt>CDN</dt><dd>Rede de distribuição de conteúdo: entrega a página a partir de servidores perto de quem acessa.</dd></div>
+        <div><dt>ACR</dt><dd>Azure Container Registry: repositório privado das imagens Docker das APIs, uma versão por commit.</dd></div>
+        <div><dt>ADR</dt><dd>Architecture Decision Record: documento curto que registra uma decisão de arquitetura, as alternativas e o porquê.</dd></div>
+        <div><dt>AKS</dt><dd>Azure Kubernetes Service: Kubernetes gerenciado pela Azure, onde as APIs rodam em containers.</dd></div>
+        <div><dt>API Management</dt><dd>Gateway de APIs da Azure: HTTPS, CORS e, se preciso, limites de uso e chaves de acesso.</dd></div>
+        <div><dt>Azure DevOps</dt><dd>Plataforma da Microsoft com repositório Git (Repos), pipelines de CI/CD (Pipelines) e quadros de trabalho (Boards).</dd></div>
+        <div><dt>Bicep</dt><dd>Linguagem da Azure para descrever infraestrutura como código (IaC): o ambiente inteiro sobe a partir de arquivos.</dd></div>
+        <div><dt>CDN</dt><dd>Content Delivery Network: rede de servidores espalhados pelo mundo que entrega a página a partir do mais próximo de quem acessa.</dd></div>
         <div><dt>CI/CD</dt><dd>Integração e entrega contínuas: cada mudança é testada e publicada automaticamente.</dd></div>
-        <div><dt>CNAME</dt><dd>Registro de DNS que aponta um nome (ex.: lojinha.manuelbravo.com.br) para outro.</dd></div>
-        <div><dt>CORS</dt><dd>Regra do navegador que só deixa um site chamar uma API de outro domínio se ela permitir.</dd></div>
-        <div><dt>Dead-letter</dt><dd>Fila separada para mensagens que não puderam ser processadas, para não travar as outras.</dd></div>
-        <div><dt>Entra ID</dt><dd>Serviço de identidade da Microsoft (antigo Azure AD): quem pode acessar o quê.</dd></div>
+        <div><dt>CNAME</dt><dd>Registro de DNS que aponta um nome para outro (ex.: lojinha.manuelbravo.com.br → endereço do Static Web App).</dd></div>
+        <div><dt>CORS</dt><dd>Cross-Origin Resource Sharing: regra do navegador que só deixa um site chamar uma API de outro domínio se a API permitir.</dd></div>
+        <div><dt>Dead-letter</dt><dd>Fila separada para mensagens que não puderam ser processadas: ficam guardadas para análise e não travam as outras.</dd></div>
+        <div><dt>DevOps</dt><dd>Prática que une desenvolvimento e operação: automação de testes, deploy e infraestrutura, com entregas pequenas e frequentes.</dd></div>
+        <div><dt>DNS</dt><dd>Domain Name System: traduz nomes (lojinha.manuelbravo.com.br) para endereços na internet. Aqui, gerenciado no Cloudflare.</dd></div>
+        <div><dt>HTML</dt><dd>Linguagem de marcação das páginas web: define a estrutura da lojinha (vitrine, carrinho, tabelas).</dd></div>
+        <div><dt>HTTPS</dt><dd>HTTP com criptografia (TLS): o conteúdo trafega protegido e o certificado comprova que o site é quem diz ser.</dd></div>
         <div><dt>Idempotência</dt><dd>Repetir a mesma operação produz o mesmo resultado: repetir a compra não cobra de novo.</dd></div>
         <div><dt>Idempotency-Key</dt><dd>Identificador enviado pelo cliente em cada compra para o servidor reconhecer repetições.</dd></div>
-        <div><dt>Ingress</dt><dd>Porta de entrada HTTP do cluster: encaminha cada rota para a API certa.</dd></div>
+        <div><dt>Ingress</dt><dd>Porta de entrada HTTP do cluster: encaminha cada rota (/orders, /payments) para a API certa.</dd></div>
+        <div><dt>JavaScript (JS)</dt><dd>Linguagem que roda no navegador: na lojinha, monta o carrinho, chama a API e mostra as respostas.</dd></div>
+        <div><dt>JSON</dt><dd>Formato de texto para trocar dados entre sistemas; é o formato das requisições, respostas e mensagens desta plataforma.</dd></div>
         <div><dt>Key Vault</dt><dd>Cofre da Azure para segredos, chaves e certificados.</dd></div>
+        <div><dt>Microsoft Entra ID</dt><dd>Serviço de identidade da Microsoft (antigo Azure AD): define quem pode acessar o quê.</dd></div>
+        <div><dt>Microsoft Entra Workload ID</dt><dd>Dá a cada aplicação no AKS uma identidade do Entra ID: acesso a banco, filas e cofre sem nenhuma senha.</dd></div>
+        <div><dt>NGINX</dt><dd>Servidor web e proxy reverso; no AKS faz o papel de Ingress, recebendo o tráfego e repassando às APIs.</dd></div>
         <div><dt>OpenTelemetry</dt><dd>Padrão aberto para traces, métricas e logs; aqui enviados ao Application Insights.</dd></div>
-        <div><dt>Outbox</dt><dd>Padrão em que a mensagem é gravada no banco junto com o dado, e publicada depois.</dd></div>
+        <div><dt>Outbox</dt><dd>Padrão em que a mensagem é gravada no banco junto com o dado, na mesma transação, e publicada depois.</dd></div>
         <div><dt>Private Endpoint</dt><dd>Endereço privado de um serviço dentro da rede: sem acesso pela internet.</dd></div>
-        <div><dt>Service Bus</dt><dd>Serviço de filas de mensagens da Azure: os serviços conversam sem chamar um ao outro.</dd></div>
-        <div><dt>Static Web Apps</dt><dd>Hospedagem de sites estáticos da Azure, com HTTPS e domínio próprio, sem servidor.</dd></div>
+        <div><dt>Service Bus</dt><dd>Serviço de filas de mensagens da Azure: os serviços conversam sem chamar um ao outro diretamente.</dd></div>
+        <div><dt>Static Web Apps</dt><dd>Hospedagem de sites estáticos da Azure, com HTTPS, CDN e domínio próprio, sem servidor para manter.</dd></div>
         <div><dt>Trace</dt><dd>Registro do caminho completo de uma requisição por todos os serviços que ela atravessa.</dd></div>
-        <div><dt>VNet</dt><dd>Rede virtual privada na Azure.</dd></div>
-        <div><dt>Workload Identity</dt><dd>Dá a cada aplicação no AKS uma identidade do Entra ID: acesso a banco e filas sem senha.</dd></div>
+        <div><dt>VNet</dt><dd>Virtual Network: rede privada na Azure, onde ficam o cluster, o banco e o cofre.</dd></div>
       </dl>
     </footer>
   </dialog>

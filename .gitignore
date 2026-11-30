@@ -491,3 +491,6 @@ infrastructure/main.json
 
 # Logs de debug do Azure CLI
 *-debug.txt
+
+# Pacote temporário da publicação do Static Web Apps (SWA CLI)
+*-app.zip
