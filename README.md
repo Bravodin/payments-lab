@@ -149,6 +149,7 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 ├── docs/adr/                         decisões de arquitetura (ADR)
 ├── infrastructure/                   Bicep (rede, SQL, Key Vault, AKS, ACR) e pipeline de infra
 ├── docs/postman/                     collection do Postman/Insomnia com todas as operações
+├── storefront/                       lojinha (HTML + JavaScript) publicada no Static Web Apps
 ├── deploy/
 │   ├── k8s/                          manifests do Kubernetes
 │   ├── migrations/                   script do Job de migrations
@@ -178,9 +179,28 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | 50 | Payments consome o pedido de pagamento e devolve o resultado |
 | 51 | Observabilidade: OpenTelemetry, Application Insights, trace de ponta a ponta, painel e alerta |
 | 52 | Service Bus no Azure e Sales.Api no AKS (tudo na nuvem) |
+| 53 | Lojinha (Static Web Apps) e API Management (HTTPS e CORS) |
 
 **Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
+
+## Lojinha (demonstração)
+
+Site estático em HTML e JavaScript (`storefront/`), publicado no **Azure Static Web Apps**
+(Free, sem VM). Ele é um cliente externo: só conhece o contrato HTTP das APIs.
+
+- Vitrine, carrinho e **Comprar**, acompanhando o pedido ao vivo (`PendingPayment` → `Paid`).
+- **Duplo clique:** 5 envios simultâneos com a mesma `Idempotency-Key` → 1 pedido.
+- **Sem idempotência:** 5 envios com chaves diferentes → 5 pedidos (o que aconteceria sem ela).
+- Painel com todas as chamadas HTTP.
+- Com o cluster desligado, mostra "Ambiente da lojinha de pagamentos desligado".
+
+A lojinha chama as APIs pelo **Azure API Management** (Consumption): ele dá **HTTPS** (a lojinha
+em https não pode chamar uma API em http) e **CORS** liberado só para a origem da lojinha.
+
+```bash
+deploy/storefront/publish.sh dev   # lê do Azure o endereço da API e o token de deploy na hora
+```
 
 ## Testar na nuvem (Postman / Insomnia)
 

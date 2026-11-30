@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lojinha · Payments Lab</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🛒 Lojinha <span>Payments Lab</span></div>
+    <div class="api" id="api-status" title="API">verificando API…</div>
+  </header>
+
+  <!-- Mostrada quando a API não responde (ex.: cluster desligado para economizar). -->
+  <section id="sorry" class="sorry" hidden>
+    <div class="sorry-card">
+      <div class="sorry-icon">🔌</div>
+      <h1>Ambiente da lojinha de pagamentos desligado</h1>
+      <p>Converse com o administrador para testar.</p>
+      <button id="retry" class="btn primary">Tentar de novo</button>
+    </div>
+  </section>
+
+  <main class="layout" id="store">
+    <section>
+      <h2>Produtos</h2>
+      <div class="products" id="products"></div>
+    </section>
+
+    <aside class="cart">
+      <h2>Carrinho</h2>
+      <ul id="cart-items" class="cart-items"></ul>
+      <div class="cart-total">Total <strong id="cart-total">R$ 0,00</strong></div>
+
+      <button id="buy" class="btn primary" disabled>Comprar</button>
+
+      <details class="demos" open>
+        <summary>Demonstrações</summary>
+        <p class="hint">Mesmo carrinho, enviado 5 vezes ao mesmo tempo:</p>
+        <button id="demo-double" class="btn" disabled>Duplo clique (mesma chave)</button>
+        <button id="demo-no-key" class="btn danger" disabled>Sem idempotência (chaves diferentes)</button>
+      </details>
+
+      <div id="result" class="result" hidden></div>
+    </aside>
+  </main>
+
+  <section class="log" id="log-section">
+    <h2>Chamadas HTTP <button id="clear-log" class="link">limpar</button></h2>
+    <table>
+      <thead><tr><th>Hora</th><th>Chamada</th><th>Idempotency-Key</th><th>Status</th><th>Pedido</th><th>ms</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    Sales e Payments no AKS · Service Bus · Azure SQL · API Management · Application Insights
+  </footer>
+</body>
+</html>

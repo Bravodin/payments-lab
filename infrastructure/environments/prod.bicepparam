@@ -20,3 +20,7 @@ param sqlAutoPauseDelayMinutes = 120
 
 // Alertas: e-mail vem de variável de ambiente (não versionado). Vazio = sem alertas.
 param alertEmail = readEnvironmentVariable('ALERT_EMAIL', '')
+
+// Borda: URL do ingress do AKS (o API Management dá HTTPS e CORS na frente dela).
+param apiBackendUrl = readEnvironmentVariable('API_BACKEND_URL', '')
+param apimPublisherEmail = readEnvironmentVariable('APIM_PUBLISHER_EMAIL', 'admin@example.com')

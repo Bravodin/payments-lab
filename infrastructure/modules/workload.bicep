@@ -25,6 +25,12 @@ param acrName string
 @description('E-mail dos alertas. Vazio = sem alertas.')
 param alertEmail string = ''
 
+@description('URL do ingress (ex.: http://1.2.3.4) para o API Management. Vazio = sem API Management.')
+param apiBackendUrl string = ''
+
+@description('E-mail do publicador do API Management.')
+param apimPublisherEmail string = 'admin@example.com'
+
 @description('Namespace do Kubernetes onde rodam as APIs.')
 param kubernetesNamespace string = 'payments'
 
@@ -129,6 +135,18 @@ module serviceBus 'servicebus.bicep' = {
   }
 }
 
+
+module edge 'edge.bicep' = {
+  name: 'edge'
+  params: {
+    namePrefix: namePrefix
+    location: location
+    backendUrl: apiBackendUrl
+    publisherEmail: apimPublisherEmail
+    tags: tags
+  }
+}
+
 output vnetName string = network.outputs.vnetName
 output sqlServerFqdn string = sql.outputs.serverFqdn
 output sqlDatabaseName string = sql.outputs.databaseName
@@ -142,3 +160,6 @@ output appInsightsName string = monitoring.outputs.appInsightsName
 output serviceBusName string = serviceBus.outputs.name
 output serviceBusNamespace string = serviceBus.outputs.fullyQualifiedNamespace
 output salesClientId string = identities.outputs.salesClientId
+output storefrontName string = edge.outputs.storefrontName
+output storefrontUrl string = edge.outputs.storefrontUrl
+output apiUrl string = edge.outputs.apiUrl

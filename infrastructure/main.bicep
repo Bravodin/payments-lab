@@ -44,6 +44,12 @@ param sqlMaxVCores int = 1
 @description('Minutos sem uso até o banco pausar.')
 param sqlAutoPauseDelayMinutes int = 60
 
+@description('URL do ingress do AKS para o API Management (vazio = sem API Management).')
+param apiBackendUrl string = ''
+
+@description('E-mail do publicador do API Management (só avisos do serviço).')
+param apimPublisherEmail string = 'admin@example.com'
+
 @description('E-mail que recebe os alertas (vazio = sem alertas).')
 param alertEmail string = ''
 
@@ -87,6 +93,8 @@ module workloadResources 'modules/workload.bicep' = {
     aksNodeCount: aksNodeCount
     acrName: 'acr${workload}${uniqueString(subscription().id)}'
     alertEmail: alertEmail
+    apiBackendUrl: apiBackendUrl
+    apimPublisherEmail: apimPublisherEmail
   }
 }
 
@@ -103,3 +111,6 @@ output keyVaultUri string = workloadResources.outputs.keyVaultUri
 output appInsightsName string = workloadResources.outputs.appInsightsName
 output serviceBusName string = workloadResources.outputs.serviceBusName
 output serviceBusNamespace string = workloadResources.outputs.serviceBusNamespace
+output storefrontName string = workloadResources.outputs.storefrontName
+output storefrontUrl string = workloadResources.outputs.storefrontUrl
+output apiUrl string = workloadResources.outputs.apiUrl

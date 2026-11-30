@@ -1,0 +1,70 @@
+:root {
+  --bg: #f6f7fb; --card: #fff; --text: #1d2433; --muted: #6b7385; --line: #e3e6ee;
+  --primary: #2f5bea; --ok: #1a8f55; --warn: #b7791f; --bad: #c53030;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+h2 { font-size: 1rem; margin: 0 0 .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.brand { font-size: 1.3rem; font-weight: 700; }
+.brand span { color: var(--primary); }
+.api { font-size: .85rem; padding: .25rem .6rem; border-radius: 99px; background: var(--line); }
+.api.ok { background: #e3f5ec; color: var(--ok); }
+.api.bad { background: #fde8e8; color: var(--bad); }
+
+.layout { display: grid; grid-template-columns: 1fr 360px; gap: 1.5rem; padding: 1.5rem 2rem; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+.product { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.product .emoji { font-size: 2.5rem; }
+.product .name { font-weight: 600; }
+.product .price { color: var(--muted); }
+
+.cart { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; align-self: start; }
+.cart-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; min-height: 2rem; }
+.cart-items li { display: flex; justify-content: space-between; gap: .5rem; }
+.cart-items .empty { color: var(--muted); }
+.cart-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: .75rem; }
+
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: .6rem .9rem; cursor: pointer; font-size: .95rem; width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.btn.danger { color: var(--bad); border-color: #f3c4c4; }
+.btn.small { width: auto; padding: .3rem .6rem; font-size: .85rem; }
+.link { border: 0; background: none; color: var(--primary); cursor: pointer; font-size: .8rem; text-transform: none; }
+
+.demos { border: 1px dashed var(--line); border-radius: 8px; padding: .6rem; display: flex; flex-direction: column; gap: .5rem; }
+.demos summary { cursor: pointer; font-weight: 600; }
+.demos .btn { margin-top: .4rem; }
+.hint { margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
+
+.result { border-radius: 8px; padding: .75rem; background: #f1f4ff; font-size: .9rem; line-height: 1.4; }
+.result.bad { background: #fde8e8; }
+.steps { list-style: none; padding: 0; margin: .5rem 0 0; }
+.steps li { padding: .2rem 0; color: var(--muted); }
+.steps li.done { color: var(--ok); }
+.steps li.now { color: var(--warn); font-weight: 600; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+
+.log { padding: 0 2rem 1.5rem; }
+.log table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .85rem; }
+.log th, .log td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+.log th { color: var(--muted); font-weight: 600; background: #fafbfd; }
+.s2 { color: var(--ok); font-weight: 600; }
+.s4, .s5 { color: var(--bad); font-weight: 600; }
+
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 0 1.5rem; }
+
+/* Página de ambiente desligado */
+.sorry { min-height: 70vh; display: grid; place-items: center; padding: 2rem; }
+.sorry-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 2.5rem 2rem; max-width: 480px; text-align: center; box-shadow: 0 6px 24px rgba(20, 30, 60, .06); }
+.sorry-icon { font-size: 3rem; }
+.sorry-card h1 { font-size: 1.4rem; margin: .75rem 0 .5rem; }
+.sorry-card p { color: var(--muted); margin: 0 0 1.5rem; }
+.sorry-card .btn { width: auto; }
+
+.good { color: var(--ok); }
+.bad-text { color: var(--bad); }
