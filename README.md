@@ -375,6 +375,26 @@ As imagens rodam como usuário não-root, sem SDK e sem código-fonte.
 Probes: `GET /health/live` (processo de pé) e `GET /health/ready` (verifica o banco e, na
 Payments, se a chave do provedor foi carregada; 503 se o banco estiver fora).
 
+## Repositório público (GitHub)
+
+Espelho público: **https://github.com/Bravodin/payments-lab**
+
+O repositório de trabalho continua no Azure DevOps. A cada merge na `main`, o pipeline
+`deploy/github/azure-pipelines.github-sync.yml` roda `deploy/github/sync.sh`, que:
+
+1. remove de **todo o histórico** arquivos que não devem ser públicos (um log de debug antigo
+   com o ID da assinatura e um JSON gerado pelo Bicep);
+2. envia a `main` limpa ao GitHub.
+
+A limpeza é determinística: o mesmo histórico gera sempre os mesmos commits, então cada
+sincronização só acrescenta o que é novo. O envio não usa `--force`: se algo divergir, ele
+falha em vez de sobrescrever o que está publicado.
+
+Configuração única: criar o pipeline a partir do YAML acima e a variável secreta
+`GITHUB_TOKEN` (token *fine-grained* do GitHub, só para esse repositório, com
+*Contents: Read and write*).
+
+
 ## CI/CD
 
 `azure-pipelines.yml`, a cada merge na `main`:

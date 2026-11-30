@@ -1,0 +1,31 @@
+# Espelha a main no repositório público do GitHub a cada merge (deploy/github/sync.sh).
+#
+# Configuração única no Azure DevOps:
+# - Pipeline a partir deste arquivo (Existing YAML), nome sugerido: payments-github-sync.
+# - Variável secreta GITHUB_TOKEN: token fine-grained do GitHub com acesso só ao
+#   repositório Bravodin/payments-lab e permissão "Contents: Read and write".
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  # Histórico completo: a limpeza precisa de todos os commits para ser determinística.
+  - checkout: self
+    fetchDepth: 0
+    fetchTags: false
+
+  # O agente faz checkout do commit (HEAD destacado); o script espera um branch main local.
+  - script: git branch -f main "$(Build.SourceVersion)"
+    displayName: Preparar branch main
+
+  - script: bash deploy/github/sync.sh "$(Build.SourcesDirectory)"
+    displayName: Espelhar no GitHub
+    env:
+      GITHUB_TOKEN: $(GITHUB_TOKEN)
