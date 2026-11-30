@@ -185,6 +185,38 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 **Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
 
+## Testes
+
+**116 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
+(2 a 3 minutos, porque sobem SQL Server e Service Bus reais).
+
+| Tipo | Payments | Sales | Total | O que prova |
+|---|---|---|---|---|
+| **Unidade** | 37 | 20 | **57** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente) e continuidade do trace |
+| **HTTP** (API em memória) | 15 | 20 | **35** | idempotência (`201` × `200`), `422` e `400`, 20 requisições simultâneas com a mesma chave, health checks, chave do Key Vault, pedido gravando a mensagem no outbox |
+| **Integração** (Testcontainers) | 13 | 11 | **24** | o que só um banco e um broker de verdade garantem (detalhes abaixo) |
+| **Total** | **65** | **51** | **116** | |
+
+Os testes de integração rodam contra **SQL Server** e o **emulador do Service Bus** reais,
+com as migrations do projeto aplicadas ([ADR 0011](docs/adr/0011-testes-com-dependencias-reais.md)):
+
+- **índice único:** 10 inserções simultâneas com a mesma chave geram um único registro;
+- **dois "pods":** duas instâncias da API no mesmo banco, 20 requisições, uma única cobrança;
+- **concorrência otimista (`rowversion`):** duas atualizações do mesmo registro, a segunda falha
+  em vez de sobrescrever;
+- **outbox:** estado e mensagem gravados juntos ou nenhum dos dois; publicadores simultâneos
+  (`UPDLOCK, READPAST`) nunca pegam a mesma mensagem;
+- **Service Bus:** o pedido chega à fila; a mesma mensagem entregue duas vezes é cobrada uma vez;
+  mensagem malformada vai para a dead-letter sem travar a fila; o resultado volta e marca o
+  pedido como `Paid`.
+
+A lojinha (HTML e JavaScript) não tem testes automatizados; é validada manualmente no navegador.
+
+```powershell
+dotnet test PaymentsPlatform.slnx                                       # tudo (Docker rodando)
+dotnet test PaymentsPlatform.slnx --filter "FullyQualifiedName!~.Sql.&FullyQualifiedName!~.ServiceBus."   # só os rápidos, sem Docker
+```
+
 ## Lojinha (demonstração)
 
 **https://lojinha.manuelbravo.com.br**
@@ -285,13 +317,8 @@ atualize o `.env` e os user-secrets e suba de novo. Os dados locais são perdido
 dotnet test PaymentsPlatform.slnx
 ```
 
-Os testes de banco e de mensageria sobem um SQL Server e o emulador do Service Bus próprios
-via Testcontainers, então o Docker precisa estar rodando (2 a 3 minutos no total).
-
-| Projeto | Testes | Cobrem |
-|---|---|---|
-| Payments.Tests | 65 | estados, idempotência, concorrência entre instâncias, reconciliação, Key Vault, outbox, consumidor (duplicata, dead-letter) |
-| Sales.Tests | 51 | pedidos, validação do total, idempotência, outbox (falha do broker, reenvio, reserva concorrente, continuidade do trace), consumidor de resultados |
+O Docker precisa estar rodando (os testes de integração sobem SQL Server e Service Bus).
+Detalhes na seção [Testes](#testes).
 
 ### Nova migration
 
