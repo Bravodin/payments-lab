@@ -59,8 +59,8 @@ param alertEmail string = ''
 @description('Tamanho das VMs dos nós do AKS. O AKS só aceita família D nesta assinatura/região.')
 param aksNodeVmSize string = 'Standard_D2as_v4'
 
-@description('Quantidade de nós do AKS. Com 2 vCPUs por nó, os componentes do próprio AKS ocupam quase um nó inteiro: 2 é o mínimo para as cargas caberem.')
-param aksNodeCount int = 2
+@description('Quantidade de nós do AKS. Com 2 vCPUs por nó, os componentes do AKS e os add-ons de monitoramento (Container Insights, Managed Prometheus, instrumentação automática) ocupam ~1,5 vCPU além do sistema: com 4 nós sobra folga para 2 réplicas por API e os Jobs de migrations.')
+param aksNodeCount int = 4
 
 var namePrefix = '${workload}-${environment}'
 var tags = {

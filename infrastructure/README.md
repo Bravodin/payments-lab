@@ -115,7 +115,7 @@ Cada ambiente ganha um AKS (`aks-payments-<amb>`) na `snet-aks`:
 
 | Item | Detalhe |
 |---|---|
-| Nós | 2 × `Standard_D2as_v4` (os componentes do próprio AKS ocupam quase 1 nó de 2 vCPUs). O AKS não aceita família B nesta assinatura |
+| Nós | 4 × `Standard_D2as_v4`: os componentes do AKS e os add-ons de monitoramento (Container Insights, Managed Prometheus) ocupam boa parte de 2 nós. O AKS não aceita família B nesta assinatura |
 | Rede | Azure CNI Overlay: nós na `snet-aks`, pods em 192.168.0.0/16 |
 | Imagens | identidade dos nós com **AcrPull** no ACR compartilhado |
 | Ingress | add-on App Routing (NGINX gerenciado), IP público |
@@ -153,7 +153,7 @@ Rollback manual: rodar o deploy com a tag (commit) anterior.
 
 ### Custo
 
-Os 2 nós custam ~R$ 30/dia. Sem uso, desligue o cluster (para de cobrar as VMs):
+Os 4 nós custam ~R$ 60/dia. Sem uso, desligue o cluster (para de cobrar as VMs):
 
 ```powershell
 az aks stop  -g rg-payments-dev -n aks-payments-dev
