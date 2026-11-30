@@ -20,5 +20,6 @@ as alternativas e as consequências. Decisões não são apagadas: quando mudam,
 | [0012](0012-observabilidade-com-opentelemetry.md) | Observabilidade com OpenTelemetry e Application Insights | Aceita |
 | [0013](0013-service-bus-basic-com-acesso-so-por-identidade.md) | Service Bus Basic com acesso só por identidade | Aceita |
 | [0014](0014-lojinha-estatica-com-api-management.md) | Lojinha estática no Static Web Apps, atrás do API Management | Aceita |
+| [0015](0015-fabrica-de-agentes-no-foundry.md) | Fábrica de agentes no Microsoft Foundry | Aceita |
 
 Para uma decisão nova, copie [`0000-template.md`](0000-template.md) com o próximo número.

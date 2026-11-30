@@ -1,0 +1,34 @@
+<policies>
+  <inbound>
+    <base />
+    <rewrite-uri template="/orders/{id}" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <choose>
+      <when condition="@(context.Response.StatusCode == 404)">
+        <return-response>
+          <set-status code="200" reason="OK" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"found": false}</set-body>
+        </return-response>
+      </when>
+      <when condition="@(context.Response.StatusCode == 200)">
+        <set-body>@{
+          var order = context.Response.Body.As<JObject>();
+          order.Remove("customerId");
+          order["found"] = true;
+          return order.ToString();
+        }</set-body>
+      </when>
+    </choose>
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

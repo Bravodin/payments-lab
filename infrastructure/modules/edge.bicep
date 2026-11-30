@@ -95,6 +95,7 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2023-05-01-pre
   ]
 }
 
+output apimName string = empty(backendUrl) ? '' : apim.name
 output storefrontName string = storefront.name
 output storefrontUrl string = 'https://${storefront.properties.defaultHostname}'
 output apiUrl string = empty(backendUrl) ? '' : '${apim!.properties.gatewayUrl}/api'
