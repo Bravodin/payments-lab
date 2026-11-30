@@ -1,10 +1,12 @@
 using System.Text.Json.Serialization;
 using Azure.Identity;
+using Azure.Messaging.ServiceBus;
 using Microsoft.EntityFrameworkCore;
 using Payments.Api.Features.Payments;
 using Payments.Api.Features.Payments.Persistence;
 using Payments.Api.Features.Payments.Reconciliation;
 using Payments.Api.Health;
+using Payments.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,16 +39,44 @@ if (connectionString is not null)
     builder.Services.AddDbContext<PaymentsDbContext>(options =>
         options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
     builder.Services.AddScoped<IPaymentStore, SqlPaymentStore>();
+    builder.Services.AddScoped<IOutboxStore, SqlOutboxStore>();
     healthChecks.AddDbContextCheck<PaymentsDbContext>("sql", tags: [HealthEndpoints.ReadyTag]);
 }
 else
 {
     // Singleton: o armazenamento em memória precisa ser o mesmo para todas as requisições.
+    builder.Services.AddSingleton<InMemoryOutboxStore>();
+    builder.Services.AddSingleton<IOutboxStore>(sp => sp.GetRequiredService<InMemoryOutboxStore>());
     builder.Services.AddSingleton<IPaymentStore, InMemoryPaymentStore>();
 }
 
 builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<CreatePaymentHandler>();
+
+// Service Bus: consome payment-requests (da Sales) e publica o outbox em payment-results.
+// - Local: connection string do emulador (ConnectionStrings:ServiceBus).
+// - Azure: namespace + Workload Identity (ServiceBus:FullyQualifiedNamespace), sem chave.
+// Sem nenhum dos dois, a API atende só por HTTP e os resultados ficam pendentes no outbox.
+builder.Services.AddOptions<OutboxOptions>().Bind(builder.Configuration.GetSection(OutboxOptions.SectionName));
+var serviceBusConnectionString = builder.Configuration.GetConnectionString("ServiceBus");
+var serviceBusNamespace = builder.Configuration["ServiceBus:FullyQualifiedNamespace"];
+var messagingEnabled = serviceBusConnectionString is not null || serviceBusNamespace is not null;
+if (messagingEnabled)
+{
+    builder.Services.AddSingleton(_ => serviceBusConnectionString is not null
+        ? new ServiceBusClient(serviceBusConnectionString)
+        : new ServiceBusClient(serviceBusNamespace, new DefaultAzureCredential()));
+    builder.Services.AddSingleton<IMessagePublisher, ServiceBusMessagePublisher>();
+    builder.Services.AddScoped<OutboxProcessor>();
+    builder.Services.AddHostedService<OutboxPublisherWorker>();
+
+    builder.Services.AddScoped<PaymentRequestedHandler>();
+    builder.Services.AddHostedService(sp => new ServiceBusConsumerWorker<PaymentRequestedHandler>(
+        sp.GetRequiredService<ServiceBusClient>(),
+        sp.GetRequiredService<IServiceScopeFactory>(),
+        PaymentRequested.Queue,
+        sp.GetRequiredService<ILogger<ServiceBusConsumerWorker<PaymentRequestedHandler>>>()));
+}
 
 // Relógio injetado: nos testes, dá para trocar por um relógio controlado.
 builder.Services.AddSingleton(TimeProvider.System);

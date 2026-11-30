@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Payments.Api.Messaging;
 
 namespace Payments.Api.Features.Payments.Persistence;
 
@@ -7,9 +8,28 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 {
     public DbSet<Payment> Payments => Set<Payment>();
 
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Payment>(Configure);
+        modelBuilder.Entity<OutboxMessage>(ConfigureOutbox);
+    }
+
+    private static void ConfigureOutbox(EntityTypeBuilder<OutboxMessage> message)
+    {
+        message.ToTable("OutboxMessages");
+        message.HasKey(m => m.Id);
+        message.Property(m => m.Id).ValueGeneratedNever();
+        message.Property(m => m.Type).HasMaxLength(100).IsUnicode(false).IsRequired();
+        message.Property(m => m.Destination).HasMaxLength(100).IsUnicode(false).IsRequired();
+        message.Property(m => m.Payload).IsRequired();
+        message.Property(m => m.LastError).HasMaxLength(1000);
+
+        // Busca do publicador: pendentes, mais antigas primeiro. Índice só das pendentes.
+        message.HasIndex(m => m.CreatedAt)
+            .HasDatabaseName("IX_OutboxMessages_Pending")
+            .HasFilter("[ProcessedAt] IS NULL");
     }
 
     private static void Configure(EntityTypeBuilder<Payment> payment)

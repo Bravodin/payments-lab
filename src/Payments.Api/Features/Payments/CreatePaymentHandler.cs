@@ -1,3 +1,5 @@
+using Payments.Api.Messaging;
+
 namespace Payments.Api.Features.Payments;
 
 public enum CreatePaymentOutcome
@@ -59,10 +61,16 @@ public sealed class CreatePaymentHandler(IPaymentStore store, IPaymentProvider p
                 break;
         }
 
-        // 5. Salva o estado final.
-        await store.UpdateAsync(payment);
+        // 5. Salva o estado final. Paid/Failed: o resultado vai para o outbox na mesma
+        //    transação (a Sales fica sabendo). Unknown: só a reconciliação decide depois.
+        await store.UpdateAsync(payment, ResultMessage(payment));
         return new(CreatePaymentOutcome.Created, payment);
     }
+
+    private OutboxMessage? ResultMessage(Payment payment) =>
+        payment.Status is PaymentStatus.Paid or PaymentStatus.Failed
+            ? PaymentResult.ToOutbox(payment, time.GetUtcNow())
+            : null;
 
     // null = resultado desconhecido (timeout ou erro): o provedor pode ter cobrado.
     private async Task<bool?> ChargeAsync(Payment payment)

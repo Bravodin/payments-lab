@@ -1,11 +1,160 @@
-\# Azure Payments Platform
+# Payments Lab
 
+Plataforma de pagamentos de estudo, com duas APIs .NET 10 (**Sales** e **Payments**) rodando
+no **AKS**, 100% Azure: Azure Repos, Azure Pipelines, Bicep, Azure SQL, Key Vault, Service Bus
+e Container Registry.
 
+O foco são os problemas reais de pagamento, cada um com teste automatizado:
 
-Plataforma de pagamentos com duas APIs .NET 10 (Sales e Payments) em AKS, 100% Azure:
+- **nunca cobrar duas vezes** (idempotência, concorrência entre pods, mensagens repetidas);
+- **nunca perder um pagamento** (timeout no provedor, pod que cai no meio, reconciliação);
+- **nunca ficar inconsistente** entre banco e mensageria (outbox transacional);
+- **nenhum segredo** no código, no repositório, no pipeline ou no cluster.
 
-Azure Repos, Azure Pipelines, Bicep, Key Vault, Service Bus e Azure SQL.
+## Arquitetura
 
+### No Azure (ambiente dev)
+
+```
+                                 Internet
+                                 │ HTTP
+┌────────────────────────────────┼──────────────────────────────────────────┐
+│ rg-payments-dev                │                                          │
+│  ┌─────────────────────────────┼─────────────────────────────────────┐    │
+│  │ VNet 10.10.0.0/16           ▼                                     │    │
+│  │  ┌─ snet-aks ──────────────────────────────────────────────────┐  │    │
+│  │  │ AKS (2 nós)   Ingress NGINX (add-on App Routing)            │  │    │
+│  │  │                          │                                  │  │    │
+│  │  │        payments-api (2 réplicas)   Job payments-migrations  │  │    │
+│  │  │           │      │                       │                  │  │    │
+│  │  └───────────┼──────┼───────────────────────┼──────────────────┘  │    │
+│  │              │      │                       │ Workload Identity   │    │
+│  │  ┌───────────┼──────┼───────────────────────┼ private endpoints┐  │    │
+│  │  │           ▼      ▼                       ▼                  │  │    │
+│  │  │      Key Vault Azure SQL (Payments) ◄────┘                  │  │    │
+│  │  │   (só leitura)   (acesso público desligado)                 │  │    │
+│  │  └─────────────────────────────────────────────────────────────┘  │    │
+│  └───────────────────────────────────────────────────────────────────┘    │
+└───────────────────────────────────────────────────────────────────────────┘
+┌─ rg-payments-shared ──────────────────────────────────────────────────────┐
+│ Azure Container Registry (imagens por commit)                             │
+│ Identidades dos Jobs de migrations (membros do grupo admin do SQL)        │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+- SQL e Key Vault **só aceitam conexões de dentro da VNet** (private endpoints). Nem o
+  administrador consegue acessá-los pela internet.
+- Cada carga tem a **própria identidade**: a API só lê e escreve dados e só lê segredos; o Job
+  de migrations é o único que altera o schema.
+- qa e prod seguem o mesmo desenho (VNets 10.20 e 10.30), criados sob demanda.
+- A Sales e o Service Bus no Azure são o próximo passo; hoje rodam localmente.
+
+### Fluxo de um pedido (mensageria)
+
+Nenhuma chamada HTTP entre as APIs: a Sales e a Payments só conversam por filas.
+
+```
+ Cliente          Sales.Api                Service Bus              Payments.Api      Provedor
+    │ POST /orders    │                         │                         │               │
+    │────────────────►│ pedido + mensagem       │                         │               │
+    │                 │ (mesma transação)       │                         │               │
+    │◄── 201 ─────────│                         │                         │               │
+    │ PendingPayment  │ outbox ── publica ─────►│ payment-requests        │               │
+    │                 │                         │────────── consome ─────►│ cobra ───────►│
+    │                 │                         │                         │◄─ Paid ───────│
+    │                 │                         │                         │ pagamento +   │
+    │                 │                         │                         │ mensagem      │
+    │                 │                         │ payment-results ◄── outbox (mesma trans.)│
+    │                 │◄────────── consome ─────│                         │               │
+    │                 │ pedido Paid             │                         │               │
+    │ GET /orders/{id}│                         │                         │               │
+    │◄── Paid ────────│                         │                         │               │
+```
+
+### Estados
+
+```
+Pagamento:  Pending ─► Processing ─► Paid
+                           │     └─► Failed
+                           ▼
+                        Unknown ──(reconciliação)──► Paid / Failed
+
+Pedido:     PendingPayment ─► Paid
+                   │     └──► PaymentFailed
+                   └────────► Cancelled (só antes do pagamento)
+```
+
+`Unknown` é o estado que evita a cobrança dupla: quando o provedor não responde (timeout), não
+se sabe se cobrou. O pagamento fica `Unknown` e a **reconciliação** consulta o provedor depois.
+
+### Decisões de desenho
+
+| Problema | Solução |
+|---|---|
+| Duas requisições (ou pods) com a mesma `Idempotency-Key` | **índice único** no banco: o `INSERT` decide quem chegou primeiro; o perdedor devolve o pagamento existente |
+| Mesma chave com outro valor | `422`, nunca cobra |
+| Timeout ou erro no provedor | `Unknown` + **reconciliação** periódica; `NotFound` no provedor só vira `Failed` após 24 h |
+| Duas atualizações concorrentes do mesmo registro | **concorrência otimista** (`rowversion`): a segunda falha em vez de sobrescrever |
+| Gravar no banco e publicar mensagem não é atômico | **outbox transacional** nas duas APIs, publicador com reserva de lote (`UPDLOCK, READPAST`) |
+| Mensagem entregue mais de uma vez | consumidores **idempotentes** (chave `order-<id>`, estado atual do pedido) |
+| Mensagem que nunca vai funcionar | **dead-letter** imediata, sem travar a fila; erro passageiro volta para nova tentativa |
+| Total do pedido divergente da soma dos itens | `422`: não cobra um valor que o cliente não viu |
+| Segredos | **Workload Identity** (Entra) para SQL e Key Vault; local: `user-secrets` e `.env` |
+| Schema do banco | migrations por **Job no cluster**, antes da API; se falhar, a versão anterior continua no ar |
+| Deploy | rolling update sem indisponibilidade; rollback automático se a nova versão não ficar pronta |
+| Organização do código | **vertical slices** (um projeto por API, pasta por funcionalidade); **um banco por serviço** |
+
+Cada decisão tem um ADR com contexto, alternativas e consequências em [`docs/adr`](docs/adr/README.md).
+
+## Estrutura do repositório
+
+```
+├── src/
+│   ├── Payments.Api/
+│   │   ├── Features/Payments/        POST/GET /payments, handler, provedor, estados
+│   │   │   ├── Persistence/          EF Core, SQL stores, migrations
+│   │   │   └── Reconciliation/       reconciliação de pagamentos Unknown
+│   │   ├── Messaging/                outbox, publicador, consumidor do Service Bus
+│   │   ├── Health/                   /health/live e /health/ready
+│   │   ├── Dockerfile                imagem da API
+│   │   └── Dockerfile.migrations     imagem do Job (migration bundle + sqlcmd)
+│   └── Sales.Api/
+│       └── Features/Orders/          POST/GET /orders, outbox, consumidor de resultados
+├── tests/
+│   ├── Payments.Tests/               unidade, HTTP, SQL e Service Bus reais (Testcontainers)
+│   └── Sales.Tests/
+├── docs/adr/                         decisões de arquitetura (ADR)
+├── infrastructure/                   Bicep (rede, SQL, Key Vault, AKS, ACR) e pipeline de infra
+├── deploy/
+│   ├── k8s/                          manifests do Kubernetes
+│   ├── migrations/                   script do Job de migrations
+│   ├── servicebus-emulator/          filas do emulador local
+│   └── deploy.sh                     deploy de um ambiente (migrations + API)
+├── azure-pipelines.yml               CI/CD: testes, imagens, deploy dev → qa → prod
+└── docker-compose.yml                SQL Server + emulador do Service Bus locais
+```
+
+## O que já foi feito
+
+| Work item | Entrega |
+|---|---|
+| 37 | Scaffold da solução (.NET 10, duas APIs, testes) |
+| 38 | Estrutura do Bicep por ambiente |
+| 39 | `POST /payments` idempotente (estados, `Idempotency-Key`, `422`, concorrência) |
+| 40 | Limpeza de arquivos gerados e de debug |
+| 41 | Reconciliação de pagamentos `Unknown` com o provedor |
+| 42 | Persistência em SQL Server com EF Core (índice único, `rowversion`, Testcontainers) |
+| 43 | Pipeline de CI no Azure Pipelines |
+| 44 | Azure SQL e rede no Bicep (private endpoint, só Entra ID) |
+| 45 | Containers das APIs, health checks e Azure Container Registry |
+| 46 | AKS, Workload Identity, Job de migrations e deploy contínuo |
+| 47 | Key Vault para segredos externos |
+| 48 | Sales.Api: criar e consultar pedidos |
+| 49 | Outbox transacional: a Sales pede o pagamento pelo Service Bus |
+| 50 | Payments consome o pedido de pagamento e devolve o resultado |
+
+**Próximos:** observabilidade (OpenTelemetry), Service Bus e Sales.Api no Azure e, depois, um
+repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
 
 ## Como rodar localmente
 
@@ -45,40 +194,57 @@ dotnet run --project src/Sales.Api      # http://localhost:5163 (outro terminal)
 
 Em Development, cada API aplica as próprias migrations ao subir. Use os arquivos
 `src/Payments.Api/Payments.Api.http` e `src/Sales.Api/Sales.Api.http` para chamar os endpoints.
+Crie um pedido na Sales: em poucos segundos ele passa de `PendingPayment` a `Paid`.
 
 Para trocar a senha depois que o banco já foi criado, apague o volume (`docker compose down -v`),
-atualize o `.env` e o user-secret e suba de novo. Os dados locais são perdidos.
+atualize o `.env` e os user-secrets e suba de novo. Os dados locais são perdidos.
 
-Testes (os de banco sobem um SQL Server próprio via Testcontainers, então o Docker precisa estar rodando):
+### Testes
 
 ```powershell
 dotnet test PaymentsPlatform.slnx
 ```
 
-Nova migration:
+Os testes de banco e de mensageria sobem um SQL Server e o emulador do Service Bus próprios
+via Testcontainers, então o Docker precisa estar rodando (2 a 3 minutos no total).
+
+| Projeto | Testes | Cobrem |
+|---|---|---|
+| Payments.Tests | 65 | estados, idempotência, concorrência entre instâncias, reconciliação, Key Vault, outbox, consumidor (duplicata, dead-letter) |
+| Sales.Tests | 50 | pedidos, validação do total, idempotência, outbox (falha do broker, reenvio, reserva concorrente), consumidor de resultados |
+
+### Nova migration
 
 ```powershell
 dotnet ef migrations add <Nome> --project src/Payments.Api --output-dir Features/Payments/Persistence/Migrations
+dotnet ef migrations add <Nome> --project src/Sales.Api --output-dir Features/Orders/Persistence/Migrations
 ```
 
-## Mensageria (Service Bus + outbox)
+## Mensageria em detalhe
 
-Ao criar um pedido, a Sales grava **na mesma transação** o pedido e a mensagem
-`PaymentRequested` (tabela `OutboxMessages` do banco `Sales`). Um worker da própria Sales
-publica as mensagens pendentes na fila `payment-requests` do Service Bus:
+**Outbox (nas duas APIs).** A mudança de estado e a mensagem são gravadas **na mesma
+transação** (tabela `OutboxMessages` de cada banco); um worker publica as pendentes:
 
 - broker fora do ar: a mensagem fica pendente e é tentada de novo (espera dobra a cada falha, até 5 min);
 - vários pods: cada um reserva o seu lote (`UPDLOCK, READPAST`), sem pegar a mesma mensagem;
-- queda entre publicar e marcar como enviada: a mensagem sai de novo com o **mesmo** `MessageId`
-  e a mesma chave de idempotência (`order-<id>`), e o consumidor trata a repetição.
+- queda entre publicar e marcar como enviada: a mensagem sai de novo com o **mesmo** `MessageId`.
 
-Localmente, o `docker compose` sobe o **emulador do Service Bus** (filas em
-`deploy/servicebus-emulator/Config.json`), e a Sales usa a connection string do emulador que
-está no `appsettings.Development.json` (a chave `SAS_KEY_VALUE` é fixa e pública, só existe
-no emulador). No Azure, a conexão será por Workload Identity, sem chave.
+**Consumidores.**
 
-Sem Service Bus configurado, a Sales sobe normalmente e avisa no log que as mensagens ficam
-pendentes no outbox.
+| Fila | Quem consome | Regra |
+|---|---|---|
+| `payment-requests` | Payments | mesmo fluxo do `POST /payments`, com a chave `order-<id>` da mensagem: **mensagem repetida não cobra de novo**. Paid/Failed grava `PaymentCompleted`/`PaymentFailed` no outbox; Unknown espera a reconciliação, que grava o resultado quando resolver |
+| `payment-results` | Sales | pedido `PendingPayment` vira `Paid` ou `PaymentFailed`; resultado repetido é ignorado; pedido cancelado não é "ressuscitado" (log para ação manual) |
+
+**Erros.** Mensagem malformada ou com dados inválidos vai direto para a **dead-letter**
+(motivo `Rejected`), sem travar a fila. Erro passageiro (ex.: banco fora) devolve a mensagem
+para a fila; depois de 10 entregas, o próprio Service Bus a manda para a dead-letter.
+
+**Local.** O `docker compose` sobe o **emulador do Service Bus** (filas em
+`deploy/servicebus-emulator/Config.json`); as APIs usam a connection string do emulador do
+`appsettings.Development.json` (a chave `SAS_KEY_VALUE` é fixa e pública, só existe no emulador).
+Sem Service Bus configurado, as APIs sobem normalmente e avisam no log que as mensagens
+ficam pendentes no outbox.
 
 ## Imagens Docker
 
@@ -92,7 +258,21 @@ docker build -f src/Sales.Api/Dockerfile -t sales-api:local .
 docker run --rm -p 8081:8080 -e "ConnectionStrings__Payments=Server=host.docker.internal,1433;Database=Payments;User Id=sa;Password=<sua-senha>;TrustServerCertificate=True" payments-api:local
 ```
 
-Probes: `GET /health/live` (processo de pé) e `GET /health/ready` (Payments: verifica o banco; 503 se estiver fora).
+As imagens rodam como usuário não-root, sem SDK e sem código-fonte.
+Probes: `GET /health/live` (processo de pé) e `GET /health/ready` (verifica o banco e, na
+Payments, se a chave do provedor foi carregada; 503 se o banco estiver fora).
 
-O pipeline de CI gera as duas imagens em todo build e as publica no Azure Container Registry
-a partir da `main`, com a tag igual ao commit.
+## CI/CD
+
+`azure-pipelines.yml`, a cada merge na `main`:
+
+1. **CI**: build (avisos como erros), todos os testes e as imagens `payments-api`,
+   `payments-migrations` e `sales-api`, publicadas no ACR com a tag igual ao commit.
+2. **Deploy dev** automático: Job de migrations e, depois, a API (`deploy/deploy.sh`).
+3. **Deploy qa e prod**: com aprovação nos Environments do Azure DevOps (ignorados se o
+   ambiente não estiver provisionado).
+
+Em PR, roda só o CI (política de build validation da `main`).
+
+A infraestrutura (Bicep, pipeline de infra, custos, como subir e derrubar ambientes) está em
+[`infrastructure/README.md`](infrastructure/README.md).

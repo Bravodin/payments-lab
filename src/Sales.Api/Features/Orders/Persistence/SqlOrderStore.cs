@@ -38,6 +38,10 @@ public sealed class SqlOrderStore(SalesDbContext db) : IOrderStore
     public Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Orders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
 
+    // Rastreado pelo EF: o UpdateAsync salva só se o rowversion não mudou desde esta leitura.
+    public Task<Order?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+        db.Orders.SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+
     public async Task UpdateAsync(Order order, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);

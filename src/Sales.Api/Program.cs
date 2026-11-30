@@ -54,6 +54,14 @@ if (publisherEnabled)
     builder.Services.AddSingleton<IMessagePublisher, ServiceBusMessagePublisher>();
     builder.Services.AddScoped<OutboxProcessor>();
     builder.Services.AddHostedService<OutboxPublisherWorker>();
+
+    // Resultado dos pagamentos (fila payment-results, publicada pela Payments).
+    builder.Services.AddScoped<PaymentResultHandler>();
+    builder.Services.AddHostedService(sp => new ServiceBusConsumerWorker<PaymentResultHandler>(
+        sp.GetRequiredService<ServiceBusClient>(),
+        sp.GetRequiredService<IServiceScopeFactory>(),
+        PaymentResult.Queue,
+        sp.GetRequiredService<ILogger<ServiceBusConsumerWorker<PaymentResultHandler>>>()));
 }
 
 var app = builder.Build();

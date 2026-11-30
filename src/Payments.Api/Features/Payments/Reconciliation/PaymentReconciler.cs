@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Payments.Api.Messaging;
 
 namespace Payments.Api.Features.Payments.Reconciliation;
 
@@ -46,7 +47,7 @@ public sealed partial class PaymentReconciler(
         if (payment.Status == PaymentStatus.Processing)
         {
             payment.MarkUnknown(time.GetUtcNow());
-            await store.UpdateAsync(payment, cancellationToken);
+            await store.UpdateAsync(payment, cancellationToken: cancellationToken);
         }
 
         var providerStatus = await GetProviderStatusAsync(payment, cancellationToken);
@@ -75,7 +76,8 @@ public sealed partial class PaymentReconciler(
                 return false;
         }
 
-        await store.UpdateAsync(payment, cancellationToken);
+        // Resolvido depois de Unknown: a Sales também precisa ficar sabendo (mesma transação).
+        await store.UpdateAsync(payment, PaymentResult.ToOutbox(payment, now), cancellationToken);
         LogResolved(payment.Id, payment.Status);
         return true;
     }

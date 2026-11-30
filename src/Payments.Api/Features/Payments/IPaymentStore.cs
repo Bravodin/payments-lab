@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Payments.Api.Messaging;
 
 namespace Payments.Api.Features.Payments;
 
@@ -8,7 +9,8 @@ public interface IPaymentStore
     // Idempotency-Key. Created = true só para quem gravou primeiro.
     Task<(Payment Payment, bool Created)> GetOrAddAsync(Payment payment, CancellationToken cancellationToken = default);
 
-    Task UpdateAsync(Payment payment, CancellationToken cancellationToken = default);
+    // Salva a mudança de estado e, se houver, a mensagem do outbox na MESMA transação.
+    Task UpdateAsync(Payment payment, OutboxMessage? message = null, CancellationToken cancellationToken = default);
 
     Task<Payment?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
@@ -18,7 +20,7 @@ public interface IPaymentStore
 
 // Provisório: a garantia vale só dentro de um processo. Com mais de um pod,
 // ela tem que vir de um índice único em IdempotencyKey no banco.
-public sealed class InMemoryPaymentStore : IPaymentStore
+public sealed class InMemoryPaymentStore(InMemoryOutboxStore? outbox = null) : IPaymentStore
 {
     private readonly ConcurrentDictionary<string, Payment> _byKey = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Guid, Payment> _byId = new();
@@ -40,13 +42,18 @@ public sealed class InMemoryPaymentStore : IPaymentStore
 
     // Em memória o objeto já é o mesmo que está guardado, então não há o que copiar.
     // Existe para o handler já seguir o fluxo de um banco real (salvar após cada mudança).
-    public Task UpdateAsync(Payment payment, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(Payment payment, OutboxMessage? message = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payment);
 
         if (!_byId.ContainsKey(payment.Id))
         {
             throw new InvalidOperationException($"Pagamento {payment.Id} não existe.");
+        }
+
+        if (message is not null)
+        {
+            outbox?.Add(message);
         }
 
         return Task.CompletedTask;

@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Payments.Api.Messaging;
 
 namespace Payments.Api.Features.Payments.Persistence;
 
@@ -36,7 +37,7 @@ public sealed class SqlPaymentStore(PaymentsDbContext db) : IPaymentStore
         }
     }
 
-    public async Task UpdateAsync(Payment payment, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(Payment payment, OutboxMessage? message = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payment);
 
@@ -46,6 +47,12 @@ public sealed class SqlPaymentStore(PaymentsDbContext db) : IPaymentStore
                 $"Pagamento {payment.Id} não foi carregado por este store. Leia antes de atualizar.");
         }
 
+        if (message is not null)
+        {
+            db.OutboxMessages.Add(message);
+        }
+
+        // Um SaveChanges = uma transação: novo estado e mensagem, ou nenhum dos dois.
         // Lança DbUpdateConcurrencyException se outra pessoa alterou a linha desde a leitura.
         await db.SaveChangesAsync(cancellationToken);
     }

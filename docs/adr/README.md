@@ -1,0 +1,21 @@
+# Architecture Decision Records (ADR)
+
+Cada decisão de arquitetura importante fica registrada aqui: o contexto, o que foi decidido,
+as alternativas e as consequências. Decisões não são apagadas: quando mudam, um ADR novo
+**substitui** o anterior.
+
+| ADR | Decisão | Status |
+|---|---|---|
+| [0001](0001-vertical-slices-e-um-projeto-por-api.md) | Vertical slices e um projeto por API | Aceita |
+| [0002](0002-idempotencia-por-indice-unico.md) | Idempotência garantida por índice único no banco | Aceita |
+| [0003](0003-estado-unknown-e-reconciliacao.md) | Estado Unknown e reconciliação com o provedor | Aceita |
+| [0004](0004-outbox-transacional.md) | Outbox transacional para publicar mensagens | Aceita |
+| [0005](0005-consumidores-idempotentes-e-dead-letter.md) | Consumidores idempotentes e dead-letter | Aceita |
+| [0006](0006-sem-segredos-workload-identity.md) | Sem segredos: Workload Identity e Microsoft Entra | Aceita |
+| [0007](0007-dados-so-pela-rede-privada.md) | Dados só pela rede privada | Aceita |
+| [0008](0008-migrations-por-job-no-cluster.md) | Migrations por Job no cluster, antes da API | Aceita |
+| [0009](0009-um-banco-por-servico.md) | Um banco por serviço | Aceita |
+| [0010](0010-infra-com-bicep-e-ambientes-descartaveis.md) | Infraestrutura com Bicep e ambientes descartáveis | Aceita |
+| [0011](0011-testes-com-dependencias-reais.md) | Testes com dependências reais (Testcontainers) | Aceita |
+
+Para uma decisão nova, copie [`0000-template.md`](0000-template.md) com o próximo número.

@@ -11,6 +11,9 @@ public interface IOrderStore
 
     Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    // Lê para alterar e salvar com UpdateAsync (controle de concorrência pelo rowversion).
+    Task<Order?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task UpdateAsync(Order order, CancellationToken cancellationToken = default);
 }
 
@@ -38,6 +41,9 @@ public sealed class InMemoryOrderStore(InMemoryOutboxStore outbox) : IOrderStore
 
     public Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_byId.GetValueOrDefault(id));
+
+    public Task<Order?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+        FindByIdAsync(id, cancellationToken);
 
     public Task UpdateAsync(Order order, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
