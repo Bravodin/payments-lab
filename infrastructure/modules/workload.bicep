@@ -22,6 +22,9 @@ param aksNodeCount int
 @description('Registry compartilhado (rg-<workload>-shared).')
 param acrName string
 
+@description('E-mail dos alertas. Vazio = sem alertas.')
+param alertEmail string = ''
+
 @description('Namespace do Kubernetes onde rodam as APIs.')
 param kubernetesNamespace string = 'payments'
 
@@ -101,6 +104,18 @@ module keyVault 'keyvault.bicep' = {
   }
 }
 
+
+module monitoring 'monitoring.bicep' = {
+  name: 'monitoring'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    apiPrincipalId: identities.outputs.apiPrincipalId
+    alertEmail: alertEmail
+    tags: tags
+  }
+}
+
 output vnetName string = network.outputs.vnetName
 output sqlServerFqdn string = sql.outputs.serverFqdn
 output sqlDatabaseName string = sql.outputs.databaseName
@@ -110,3 +125,4 @@ output apiClientId string = identities.outputs.apiClientId
 output migratorClientId string = identities.outputs.migratorClientId
 output keyVaultName string = keyVault.outputs.name
 output keyVaultUri string = keyVault.outputs.uri
+output appInsightsName string = monitoring.outputs.appInsightsName

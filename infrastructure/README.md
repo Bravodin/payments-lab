@@ -182,3 +182,21 @@ Para conferir se a API carregou a chave (sem expor o valor): `GET /health/ready`
 
 Soft delete: um cofre apagado fica 7 dias na "lixeira" e impediria recriar outro com o mesmo
 nome. O `destroy` do pipeline de infraestrutura remove da lixeira os cofres do ambiente.
+
+## Observabilidade (work item 51)
+
+| Recurso | Detalhe |
+|---|---|
+| Log Analytics `log-payments-<amb>` | retenção de 30 dias, **teto diário de 0,5 GB** (a ingestão para até o dia seguinte) |
+| Application Insights `appi-payments-<amb>` | baseado no workspace; **autenticação local desligada** (só Entra) |
+| Permissão | a identidade da API tem *Monitoring Metrics Publisher* no Application Insights |
+| Workbook *Payments lab* | pagamentos e pedidos por status, mensageria, pagamentos parados, requisições |
+| Alerta | pagamento parado em Processing/Unknown há mais de 60 min (só com `ALERT_EMAIL`) |
+
+O alerta só é criado se a variável `ALERT_EMAIL` estiver definida no deploy (localmente ou
+como variável do pipeline de infraestrutura). O e-mail não fica no repositório.
+
+```powershell
+$env:ALERT_EMAIL = "<seu-email>"
+az deployment sub create --location brazilsouth --parameters infrastructure/environments/dev.bicepparam
+```

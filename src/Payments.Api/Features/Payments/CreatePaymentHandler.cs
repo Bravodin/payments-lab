@@ -64,6 +64,7 @@ public sealed class CreatePaymentHandler(IPaymentStore store, IPaymentProvider p
         // 5. Salva o estado final. Paid/Failed: o resultado vai para o outbox na mesma
         //    transação (a Sales fica sabendo). Unknown: só a reconciliação decide depois.
         await store.UpdateAsync(payment, ResultMessage(payment));
+        Telemetry.PaymentStatusChanges.Add(1, new KeyValuePair<string, object?>("status", payment.Status.ToString()));
         return new(CreatePaymentOutcome.Created, payment);
     }
 

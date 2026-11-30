@@ -3,7 +3,8 @@
 #
 # Pré-requisitos no Azure DevOps (veja infrastructure/README.md):
 # - Service connection "sc-payments-azure" (Azure Resource Manager, Workload Identity federation)
-# - Variáveis do pipeline SQL_ADMIN_LOGIN e SQL_ADMIN_OBJECT_ID
+# - Variáveis do pipeline SQL_ADMIN_LOGIN, SQL_ADMIN_OBJECT_ID e SQL_ADMIN_TYPE
+#   (opcional) ALERT_EMAIL: e-mail dos alertas; sem ela, o deploy não cria alertas
 # - Environments "payments-dev", "payments-qa", "payments-prod" e "payments-shared"
 #   (aprovação em qa, prod e shared)
 #

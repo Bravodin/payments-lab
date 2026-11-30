@@ -13,3 +13,6 @@ param privateEndpointsSubnetPrefix = '10.20.4.0/24'
 param sqlEntraAdminLogin = readEnvironmentVariable('SQL_ADMIN_LOGIN')
 param sqlEntraAdminObjectId = readEnvironmentVariable('SQL_ADMIN_OBJECT_ID')
 param sqlEntraAdminType = readEnvironmentVariable('SQL_ADMIN_TYPE', 'User')
+
+// Alertas: e-mail vem de variável de ambiente (não versionado). Vazio = sem alertas.
+param alertEmail = readEnvironmentVariable('ALERT_EMAIL', '')

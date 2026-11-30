@@ -17,3 +17,6 @@ param sqlEntraAdminType = readEnvironmentVariable('SQL_ADMIN_TYPE', 'User')
 // Prod: mais capacidade e pausa mais longa.
 param sqlMaxVCores = 2
 param sqlAutoPauseDelayMinutes = 120
+
+// Alertas: e-mail vem de variável de ambiente (não versionado). Vazio = sem alertas.
+param alertEmail = readEnvironmentVariable('ALERT_EMAIL', '')

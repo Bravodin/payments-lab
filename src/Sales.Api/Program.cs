@@ -9,6 +9,9 @@ using Sales.Api.Features.Orders.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// OpenTelemetry -> Application Insights (só se APPLICATIONINSIGHTS_CONNECTION_STRING estiver configurada).
+builder.AddTelemetry();
+
 builder.Services.AddOpenApi();
 
 // Status como texto no JSON ("PendingPayment"), e não como número.

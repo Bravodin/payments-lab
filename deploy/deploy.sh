@@ -46,10 +46,12 @@ SQL_SERVER="$(az_value sql server list -g "$RESOURCE_GROUP" --query '[0].fullyQu
 API_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$API_DB_USER" --query clientId)"
 MIGRATOR_CLIENT_ID="$(az_value identity show -g "$SHARED_RESOURCE_GROUP" -n "id-${WORKLOAD}-sql-migrator-${ENVIRONMENT}" --query clientId)"
 KEY_VAULT_URI="$(az_value keyvault list -g "$RESOURCE_GROUP" --query "[0].properties.vaultUri")"
-export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID MIGRATOR_CLIENT_ID KEY_VAULT_URI
+# Não é segredo: o Application Insights só aceita telemetria autenticada pelo Entra.
+APPLICATIONINSIGHTS_CONNECTION_STRING="$(az_value resource show -g "$RESOURCE_GROUP" -n "appi-${WORKLOAD}-${ENVIRONMENT}" --resource-type Microsoft.Insights/components --query properties.ConnectionString)"
+export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID MIGRATOR_CLIENT_ID KEY_VAULT_URI APPLICATIONINSIGHTS_CONNECTION_STRING
 
 # Só estas variáveis são substituídas nos manifests.
-VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI}'
+VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI} ${APPLICATIONINSIGHTS_CONNECTION_STRING}'
 render() { envsubst "$VARS" < "$SCRIPT_DIR/k8s/$1"; }
 
 log "Credenciais do cluster ${AKS_NAME}"

@@ -44,6 +44,9 @@ param sqlMaxVCores int = 1
 @description('Minutos sem uso até o banco pausar.')
 param sqlAutoPauseDelayMinutes int = 60
 
+@description('E-mail que recebe os alertas (vazio = sem alertas).')
+param alertEmail string = ''
+
 @description('Tamanho das VMs dos nós do AKS. O AKS só aceita família D nesta assinatura/região.')
 param aksNodeVmSize string = 'Standard_D2as_v4'
 
@@ -83,6 +86,7 @@ module workloadResources 'modules/workload.bicep' = {
     aksNodeVmSize: aksNodeVmSize
     aksNodeCount: aksNodeCount
     acrName: 'acr${workload}${uniqueString(subscription().id)}'
+    alertEmail: alertEmail
   }
 }
 
@@ -96,3 +100,4 @@ output apiClientId string = workloadResources.outputs.apiClientId
 output migratorClientId string = workloadResources.outputs.migratorClientId
 output keyVaultName string = workloadResources.outputs.keyVaultName
 output keyVaultUri string = workloadResources.outputs.keyVaultUri
+output appInsightsName string = workloadResources.outputs.appInsightsName

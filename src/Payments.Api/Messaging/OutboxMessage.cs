@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Payments.Api.Messaging;
 
 // Mensagem a publicar, gravada na MESMA transação da mudança de estado do pagamento.
@@ -11,6 +13,8 @@ public sealed class OutboxMessage
         Destination = destination;
         Payload = payload;
         CreatedAt = createdAt;
+        // Contexto do trace de quem gerou a mensagem: o publicador continua o mesmo trace.
+        TraceParent = Activity.Current?.Id;
     }
 
     private OutboxMessage() { } // Para ORM
@@ -36,6 +40,9 @@ public sealed class OutboxMessage
     public int Attempts { get; private set; }
 
     public string? LastError { get; private set; }
+
+    // W3C traceparent (00-<trace>-<span>-<flags>), para o trace atravessar o outbox.
+    public string? TraceParent { get; private set; }
 
     public void MarkPublished(DateTimeOffset at)
     {

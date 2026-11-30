@@ -18,6 +18,10 @@ public sealed partial class PaymentReconciler(
     public async Task<int> ReconcileAsync(CancellationToken cancellationToken)
     {
         var stale = await store.ListStaleAsync(time.GetUtcNow() - _options.StaleAfter, cancellationToken);
+
+        // Para o painel e o alerta: quantos estão parados e há quanto tempo está o mais antigo.
+        var measuredAt = time.GetUtcNow();
+        Telemetry.ReportStalePayments(stale.Count, stale.Count == 0 ? TimeSpan.Zero : measuredAt - stale.Min(p => p.UpdatedAt));
         var resolved = 0;
 
         foreach (var payment in stale)
@@ -78,6 +82,7 @@ public sealed partial class PaymentReconciler(
 
         // Resolvido depois de Unknown: a Sales também precisa ficar sabendo (mesma transação).
         await store.UpdateAsync(payment, PaymentResult.ToOutbox(payment, now), cancellationToken);
+        Telemetry.PaymentStatusChanges.Add(1, new KeyValuePair<string, object?>("status", payment.Status.ToString()));
         LogResolved(payment.Id, payment.Status);
         return true;
     }

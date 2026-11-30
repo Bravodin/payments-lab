@@ -49,6 +49,7 @@ public sealed partial class PaymentResultHandler(
 
         // Conflito de concorrência (rowversion) vira exceção: a mensagem volta e é reprocessada.
         await orders.UpdateAsync(order, cancellationToken);
+        Telemetry.OrderStatusChanges.Add(1, new KeyValuePair<string, object?>("status", order.Status.ToString()));
         LogApplied(order.Id, order.Status);
         return MessageOutcome.Completed;
     }

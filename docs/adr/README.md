@@ -17,5 +17,6 @@ as alternativas e as consequências. Decisões não são apagadas: quando mudam,
 | [0009](0009-um-banco-por-servico.md) | Um banco por serviço | Aceita |
 | [0010](0010-infra-com-bicep-e-ambientes-descartaveis.md) | Infraestrutura com Bicep e ambientes descartáveis | Aceita |
 | [0011](0011-testes-com-dependencias-reais.md) | Testes com dependências reais (Testcontainers) | Aceita |
+| [0012](0012-observabilidade-com-opentelemetry.md) | Observabilidade com OpenTelemetry e Application Insights | Aceita |
 
 Para uma decisão nova, copie [`0000-template.md`](0000-template.md) com o próximo número.

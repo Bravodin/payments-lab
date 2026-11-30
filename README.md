@@ -116,6 +116,7 @@ Cada decisão tem um ADR com contexto, alternativas e consequências em [`docs/a
 │   │   │   └── Reconciliation/       reconciliação de pagamentos Unknown
 │   │   ├── Messaging/                outbox, publicador, consumidor do Service Bus
 │   │   ├── Health/                   /health/live e /health/ready
+│   │   ├── Telemetry.cs              OpenTelemetry: traces e métricas de negócio
 │   │   ├── Dockerfile                imagem da API
 │   │   └── Dockerfile.migrations     imagem do Job (migration bundle + sqlcmd)
 │   └── Sales.Api/
@@ -152,8 +153,9 @@ Cada decisão tem um ADR com contexto, alternativas e consequências em [`docs/a
 | 48 | Sales.Api: criar e consultar pedidos |
 | 49 | Outbox transacional: a Sales pede o pagamento pelo Service Bus |
 | 50 | Payments consome o pedido de pagamento e devolve o resultado |
+| 51 | Observabilidade: OpenTelemetry, Application Insights, trace de ponta a ponta, painel e alerta |
 
-**Próximos:** observabilidade (OpenTelemetry), Service Bus e Sales.Api no Azure e, depois, um
+**Próximos:** Service Bus e Sales.Api no Azure e, depois, um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
 
 ## Como rodar localmente
@@ -211,7 +213,7 @@ via Testcontainers, então o Docker precisa estar rodando (2 a 3 minutos no tota
 | Projeto | Testes | Cobrem |
 |---|---|---|
 | Payments.Tests | 65 | estados, idempotência, concorrência entre instâncias, reconciliação, Key Vault, outbox, consumidor (duplicata, dead-letter) |
-| Sales.Tests | 50 | pedidos, validação do total, idempotência, outbox (falha do broker, reenvio, reserva concorrente), consumidor de resultados |
+| Sales.Tests | 51 | pedidos, validação do total, idempotência, outbox (falha do broker, reenvio, reserva concorrente, continuidade do trace), consumidor de resultados |
 
 ### Nova migration
 
@@ -245,6 +247,39 @@ para a fila; depois de 10 entregas, o próprio Service Bus a manda para a dead-l
 `appsettings.Development.json` (a chave `SAS_KEY_VALUE` é fixa e pública, só existe no emulador).
 Sem Service Bus configurado, as APIs sobem normalmente e avisam no log que as mensagens
 ficam pendentes no outbox.
+
+## Observabilidade
+
+OpenTelemetry nas duas APIs, exportando para o **Application Insights** (`appi-payments-<amb>`),
+sem chave: só aceita telemetria autenticada pelo Microsoft Entra.
+
+- **Um pedido = um trace**, mesmo atravessando o outbox e as filas:
+
+  ```
+  sales-api     POST /orders → SQL → outbox publish PaymentRequested → Service Bus
+  payments-api  consome → SQL → outbox publish PaymentCompleted → Service Bus
+  sales-api     consome o resultado → SQL (pedido Paid)
+  ```
+
+  No portal: Application Insights → **Transaction search** → abrir um `POST /orders`.
+
+- **Métricas de negócio** (painel *Payments lab* em Azure Monitor → Workbooks):
+  pagamentos e pedidos por status, mensagens publicadas, falhas de publicação, dead-letters
+  e pagamentos parados (quantidade e idade do mais antigo).
+- **Alerta:** pagamento parado em Processing/Unknown há mais de 1 hora (precisa de
+  `ALERT_EMAIL` no deploy da infraestrutura).
+- **Custo:** teto diário de ingestão de 0,5 GB e retenção de 30 dias.
+
+Para enviar telemetria das APIs rodando localmente (opcional), guarde a connection string do
+Application Insights nos user-secrets das duas APIs (a sua conta precisa do papel
+*Monitoring Metrics Publisher* no Application Insights):
+
+```powershell
+dotnet user-secrets set "APPLICATIONINSIGHTS_CONNECTION_STRING" "<connection string>" --project src/Payments.Api
+dotnet user-secrets set "APPLICATIONINSIGHTS_CONNECTION_STRING" "<connection string>" --project src/Sales.Api
+```
+
+Sem ela, a telemetria fica desligada.
 
 ## Imagens Docker
 

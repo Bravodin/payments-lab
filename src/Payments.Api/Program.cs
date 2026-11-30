@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Azure.Identity;
 using Azure.Messaging.ServiceBus;
 using Microsoft.EntityFrameworkCore;
+using Payments.Api;
 using Payments.Api.Features.Payments;
 using Payments.Api.Features.Payments.Persistence;
 using Payments.Api.Features.Payments.Reconciliation;
@@ -9,6 +10,9 @@ using Payments.Api.Health;
 using Payments.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry -> Application Insights (só se APPLICATIONINSIGHTS_CONNECTION_STRING estiver configurada).
+builder.AddTelemetry();
 
 // Segredos do Key Vault viram configuração: PaymentProvider--ApiKey -> PaymentProvider:ApiKey.
 // Só quando KeyVault:Uri está configurado (no AKS); a identidade é a do Workload Identity.

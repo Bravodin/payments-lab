@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Options;
 
 namespace Sales.Api.Features.Orders.Outbox;
@@ -35,12 +36,17 @@ public sealed partial class OutboxProcessor(
 
         foreach (var message in batch)
         {
+            // Continua o trace de quem gravou a mensagem (ex.: o POST /orders).
+            using var activity = StartPublishActivity(message);
+
             try
             {
                 await publisher.PublishAsync(message, cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                Telemetry.OutboxPublishFailures.Add(1, new KeyValuePair<string, object?>("type", message.Type));
                 var retryAt = time.GetUtcNow() + RetryDelay(message.Attempts + 1);
                 await store.MarkFailedAsync(message.Id, ex.Message, retryAt, cancellationToken);
                 LogPublishFailed(message.Id, message.Type, message.Attempts + 1, retryAt, ex);
@@ -50,10 +56,25 @@ public sealed partial class OutboxProcessor(
             // Se cair aqui (publicou, não marcou), a mensagem sai de novo depois:
             // o consumidor trata a duplicata pela chave de idempotência.
             await store.MarkPublishedAsync(message.Id, time.GetUtcNow(), cancellationToken);
+            Telemetry.OutboxPublished.Add(1, new KeyValuePair<string, object?>("type", message.Type));
             published++;
         }
 
         return published;
+    }
+
+    // Span "Producer" filho do trace original; o envio do SDK do Service Bus vira filho dele e
+    // leva o contexto na mensagem (Diagnostic-Id), que o consumidor do outro lado continua.
+    private static Activity? StartPublishActivity(OutboxMessage message)
+    {
+        var name = $"outbox publish {message.Type}";
+        var activity = ActivityContext.TryParse(message.TraceParent, null, out var parent)
+            ? Telemetry.ActivitySource.StartActivity(name, ActivityKind.Producer, parent)
+            : Telemetry.ActivitySource.StartActivity(name, ActivityKind.Producer);
+
+        activity?.SetTag("messaging.destination.name", message.Destination);
+        activity?.SetTag("messaging.message.id", message.Id.ToString());
+        return activity;
     }
 
     private TimeSpan RetryDelay(int attempt)

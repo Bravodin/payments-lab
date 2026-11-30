@@ -84,6 +84,7 @@ public sealed partial class ServiceBusConsumerWorker<THandler>(
         if (outcome.Action == MessageAction.DeadLetter)
         {
             LogDeadLettered(queueName, message.MessageId, outcome.Reason ?? "sem motivo");
+            Telemetry.DeadLettered.Add(1, new KeyValuePair<string, object?>("queue", queueName));
             await args.DeadLetterMessageAsync(message, "Rejected", outcome.Reason, CancellationToken.None);
             return;
         }

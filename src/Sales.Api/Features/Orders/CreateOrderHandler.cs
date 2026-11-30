@@ -49,6 +49,7 @@ public sealed class CreateOrderHandler(IOrderStore store, TimeProvider time)
 
         if (created)
         {
+            Telemetry.OrderStatusChanges.Add(1, new KeyValuePair<string, object?>("status", order.Status.ToString()));
             return new(CreateOrderOutcome.Created, order);
         }
 
