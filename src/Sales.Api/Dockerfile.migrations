@@ -1,0 +1,39 @@
+# Imagem do Job de migrations: migration bundle do EF Core + go-sqlcmd.
+# Build: na raiz do repositório
+#   docker build -f src/Sales.Api/Dockerfile.migrations -t sales-migrations .
+
+# Estágio 1: gera o migration bundle (executável que aplica as migrations).
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS bundle
+WORKDIR /src
+COPY Directory.Build.props .editorconfig dotnet-tools.json ./
+COPY src/Sales.Api/Sales.Api.csproj src/Sales.Api/
+RUN dotnet tool restore \
+ && dotnet restore src/Sales.Api/Sales.Api.csproj --runtime linux-x64
+COPY src/Sales.Api/ src/Sales.Api/
+RUN dotnet ef migrations bundle \
+    --project src/Sales.Api \
+    --configuration Release \
+    --runtime linux-x64 \
+    --self-contained \
+    --output /out/efbundle \
+    --force
+
+# Estágio 2: baixa o go-sqlcmd (cria o usuário da API com login do Entra).
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS sqlcmd
+ARG SQLCMD_VERSION=v1.11.0
+ADD https://github.com/microsoft/go-sqlcmd/releases/download/${SQLCMD_VERSION}/sqlcmd-linux-amd64.tar.bz2 /tmp/sqlcmd.tar.bz2
+RUN apt-get update && apt-get install -y --no-install-recommends bzip2 \
+ && tar -xjf /tmp/sqlcmd.tar.bz2 -C /usr/local/bin sqlcmd \
+ && chmod 755 /usr/local/bin/sqlcmd
+
+# Estágio 3: só o necessário para rodar.
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS final
+WORKDIR /app
+COPY --from=bundle /out/efbundle ./efbundle
+COPY --from=sqlcmd /usr/local/bin/sqlcmd /usr/local/bin/sqlcmd
+COPY deploy/migrations/migrate.sh deploy/migrations/grant-api-user.sql ./
+# O bundle é um executável único que se extrai em disco ao iniciar. No cluster o
+# sistema de arquivos é somente leitura: só /tmp (volume emptyDir) é gravável.
+ENV DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp
+USER $APP_UID
+ENTRYPOINT ["/bin/sh", "/app/migrate.sh"]

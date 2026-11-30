@@ -27,6 +27,23 @@ module apiCredential 'federated-credential.bicep' = {
   }
 }
 
+resource salesIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-${namePrefix}-sales'
+  location: location
+  tags: tags
+}
+
+module salesCredential 'federated-credential.bicep' = {
+  name: 'fic-sales'
+  params: {
+    identityName: salesIdentity.name
+    name: 'aks-${namePrefix}'
+    issuerUrl: oidcIssuerUrl
+    namespace: namespace
+    serviceAccount: 'sales-api'
+  }
+}
+
 var migratorIdentityName = 'id-${workload}-sql-migrator-${environment}'
 
 module migratorCredential 'federated-credential.bicep' = {
@@ -50,3 +67,6 @@ output apiIdentityName string = apiIdentity.name
 output apiClientId string = apiIdentity.properties.clientId
 output apiPrincipalId string = apiIdentity.properties.principalId
 output migratorClientId string = migratorIdentity.properties.clientId
+output salesIdentityName string = salesIdentity.name
+output salesClientId string = salesIdentity.properties.clientId
+output salesPrincipalId string = salesIdentity.properties.principalId

@@ -47,7 +47,10 @@ O foco são os problemas reais de pagamento, cada um com teste automatizado:
 - Cada carga tem a **própria identidade**: a API só lê e escreve dados e só lê segredos; o Job
   de migrations é o único que altera o schema.
 - qa e prod seguem o mesmo desenho (VNets 10.20 e 10.30), criados sob demanda.
-- A Sales e o Service Bus no Azure são o próximo passo; hoje rodam localmente.
+- A Sales.Api roda no mesmo cluster (banco `Sales` próprio no mesmo Azure SQL) e as APIs
+  conversam pelo **Azure Service Bus** (filas `payment-requests` e `payment-results`), com
+  acesso só por identidade do Entra e papéis por fila.
+- Um IP público (ingress) para as duas APIs: `/orders` → Sales, `/payments` → Payments.
 
 ### Fluxo de um pedido (mensageria)
 
@@ -104,7 +107,26 @@ se sabe se cobrou. O pagamento fica `Unknown` e a **reconciliação** consulta o
 | Deploy | rolling update sem indisponibilidade; rollback automático se a nova versão não ficar pronta |
 | Organização do código | **vertical slices** (um projeto por API, pasta por funcionalidade); **um banco por serviço** |
 
-Cada decisão tem um ADR com contexto, alternativas e consequências em [`docs/adr`](docs/adr/README.md).
+### Decisões registradas (ADR)
+
+Cada decisão tem um ADR com contexto, alternativas consideradas e consequências, em
+[`docs/adr`](docs/adr/README.md):
+
+| ADR | Decisão |
+|---|---|
+| [0001](docs/adr/0001-vertical-slices-e-um-projeto-por-api.md) | Vertical slices e um projeto por API |
+| [0002](docs/adr/0002-idempotencia-por-indice-unico.md) | Idempotência garantida por índice único no banco |
+| [0003](docs/adr/0003-estado-unknown-e-reconciliacao.md) | Estado Unknown e reconciliação com o provedor |
+| [0004](docs/adr/0004-outbox-transacional.md) | Outbox transacional para publicar mensagens |
+| [0005](docs/adr/0005-consumidores-idempotentes-e-dead-letter.md) | Consumidores idempotentes e dead-letter |
+| [0006](docs/adr/0006-sem-segredos-workload-identity.md) | Sem segredos: Workload Identity e Microsoft Entra |
+| [0007](docs/adr/0007-dados-so-pela-rede-privada.md) | Dados só pela rede privada |
+| [0008](docs/adr/0008-migrations-por-job-no-cluster.md) | Migrations por Job no cluster, antes da API |
+| [0009](docs/adr/0009-um-banco-por-servico.md) | Um banco por serviço |
+| [0010](docs/adr/0010-infra-com-bicep-e-ambientes-descartaveis.md) | Infraestrutura com Bicep e ambientes descartáveis |
+| [0011](docs/adr/0011-testes-com-dependencias-reais.md) | Testes com dependências reais (Testcontainers) |
+| [0012](docs/adr/0012-observabilidade-com-opentelemetry.md) | Observabilidade com OpenTelemetry e Application Insights |
+| [0013](docs/adr/0013-service-bus-basic-com-acesso-so-por-identidade.md) | Service Bus Basic com acesso só por identidade |
 
 ## Estrutura do repositório
 
@@ -126,6 +148,7 @@ Cada decisão tem um ADR com contexto, alternativas e consequências em [`docs/a
 │   └── Sales.Tests/
 ├── docs/adr/                         decisões de arquitetura (ADR)
 ├── infrastructure/                   Bicep (rede, SQL, Key Vault, AKS, ACR) e pipeline de infra
+├── docs/postman/                     collection do Postman/Insomnia com todas as operações
 ├── deploy/
 │   ├── k8s/                          manifests do Kubernetes
 │   ├── migrations/                   script do Job de migrations
@@ -154,9 +177,17 @@ Cada decisão tem um ADR com contexto, alternativas e consequências em [`docs/a
 | 49 | Outbox transacional: a Sales pede o pagamento pelo Service Bus |
 | 50 | Payments consome o pedido de pagamento e devolve o resultado |
 | 51 | Observabilidade: OpenTelemetry, Application Insights, trace de ponta a ponta, painel e alerta |
+| 52 | Service Bus no Azure e Sales.Api no AKS (tudo na nuvem) |
 
-**Próximos:** Service Bus e Sales.Api no Azure e, depois, um
+**Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
+
+## Testar na nuvem (Postman / Insomnia)
+
+Importe [`docs/postman/payments-lab.postman_collection.json`](docs/postman/payments-lab.postman_collection.json)
+(Postman: *Import*; Insomnia: *Import* → formato Postman) e ajuste a variável `baseUrl` para
+o IP do ingress. A collection tem quatro pastas, na ordem de uma demonstração: health, pedido
+completo (`PendingPayment` → `Paid`), idempotência e validações, cada requisição com testes.
 
 ## Como rodar localmente
 

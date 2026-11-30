@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy da Payments.Api num ambiente: migrations primeiro, depois a API.
+# Deploy da plataforma num ambiente: migrations primeiro (Payments e Sales), depois as APIs.
 #   deploy/deploy.sh <dev|qa|prod> <tag da imagem (commit)>
 # Requer: az (logado), kubectl, envsubst.
 set -euo pipefail
@@ -41,18 +41,61 @@ log "Lendo os valores do ambiente ${ENVIRONMENT}"
 NAMESPACE=payments
 SQL_DATABASE=Payments
 API_DB_USER="id-${WORKLOAD}-${ENVIRONMENT}-api"
+SALES_DB_USER="id-${WORKLOAD}-${ENVIRONMENT}-sales"
 ACR_LOGIN_SERVER="$(az_value acr list -g "$SHARED_RESOURCE_GROUP" --query '[0].loginServer')"
 SQL_SERVER="$(az_value sql server list -g "$RESOURCE_GROUP" --query '[0].fullyQualifiedDomainName')"
 API_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$API_DB_USER" --query clientId)"
+SALES_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$SALES_DB_USER" --query clientId)"
 MIGRATOR_CLIENT_ID="$(az_value identity show -g "$SHARED_RESOURCE_GROUP" -n "id-${WORKLOAD}-sql-migrator-${ENVIRONMENT}" --query clientId)"
 KEY_VAULT_URI="$(az_value keyvault list -g "$RESOURCE_GROUP" --query "[0].properties.vaultUri")"
+SERVICEBUS_NAME="$(az_value resource list -g "$RESOURCE_GROUP" --resource-type Microsoft.ServiceBus/namespaces --query '[0].name')"
+SERVICEBUS_NAMESPACE="${SERVICEBUS_NAME}.servicebus.windows.net"
 # Não é segredo: o Application Insights só aceita telemetria autenticada pelo Entra.
 APPLICATIONINSIGHTS_CONNECTION_STRING="$(az_value resource show -g "$RESOURCE_GROUP" -n "appi-${WORKLOAD}-${ENVIRONMENT}" --resource-type Microsoft.Insights/components --query properties.ConnectionString)"
-export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID MIGRATOR_CLIENT_ID KEY_VAULT_URI APPLICATIONINSIGHTS_CONNECTION_STRING
+export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID SALES_DB_USER SALES_CLIENT_ID \
+  MIGRATOR_CLIENT_ID KEY_VAULT_URI SERVICEBUS_NAMESPACE APPLICATIONINSIGHTS_CONNECTION_STRING
 
 # Só estas variáveis são substituídas nos manifests.
-VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI} ${APPLICATIONINSIGHTS_CONNECTION_STRING}'
+VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${SALES_DB_USER} ${SALES_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI} ${SERVICEBUS_NAMESPACE} ${APPLICATIONINSIGHTS_CONNECTION_STRING}'
 render() { envsubst "$VARS" < "$SCRIPT_DIR/k8s/$1"; }
+
+# Roda um Job de migrations e espera. Falhou = para o deploy (a versão anterior continua no ar).
+run_job() {
+  local name="$1" manifest="$2" succeeded failed
+  log "Migrations: ${name} (tag ${IMAGE_TAG})"
+  # Job é imutável: remove o do deploy anterior e cria o novo.
+  kubectl delete job "$name" -n "$NAMESPACE" --ignore-not-found --wait=true
+  render "$manifest" | kubectl apply -f -
+
+  for _ in $(seq 1 180); do
+    succeeded="$(kubectl get job "$name" -n "$NAMESPACE" -o jsonpath='{.status.succeeded}')"
+    failed="$(kubectl get job "$name" -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}')"
+    if [ "${succeeded:-0}" -ge 1 ]; then
+      kubectl logs "job/$name" -n "$NAMESPACE" --all-containers --tail=50
+      return 0
+    fi
+    if [ "$failed" = "True" ]; then break; fi
+    sleep 5
+  done
+
+  kubectl logs "job/$name" -n "$NAMESPACE" --all-containers --tail=200 || true
+  echo "##vso[task.logissue type=error]Migrations (${name}) falharam. A versão anterior das APIs continua no ar."
+  exit 1
+}
+
+# Aplica uma API e espera ficar pronta; se não ficar, volta para a versão anterior.
+deploy_api() {
+  local name="$1" manifest="$2"
+  log "API: ${name} (tag ${IMAGE_TAG})"
+  render "$manifest" | kubectl apply -f -
+  if ! kubectl rollout status "deployment/$name" -n "$NAMESPACE" --timeout=300s; then
+    kubectl get pods -n "$NAMESPACE" -l "app.kubernetes.io/name=$name"
+    log "Rollout de ${name} falhou: voltando para a versão anterior"
+    kubectl rollout undo "deployment/$name" -n "$NAMESPACE" || true
+    echo "##vso[task.logissue type=error]Nova versão de ${name} não ficou pronta. Rollback aplicado."
+    exit 1
+  fi
+}
 
 log "Credenciais do cluster ${AKS_NAME}"
 export KUBECONFIG="$(mktemp)"
@@ -67,38 +110,22 @@ log "Namespace e ServiceAccounts"
 render 00-namespace.yaml | kubectl apply -f -
 render 10-service-accounts.yaml | kubectl apply -f -
 
-log "Migrations (imagem payments-migrations:${IMAGE_TAG})"
-# Job é imutável: remove o do deploy anterior e cria o novo.
-kubectl delete job payments-migrations -n "$NAMESPACE" --ignore-not-found --wait=true
-render 20-migrations-job.yaml | kubectl apply -f -
+# Migrations das duas APIs antes de qualquer API nova subir.
+run_job payments-migrations 20-migrations-job.yaml
+run_job sales-migrations 40-sales-migrations-job.yaml
 
-for _ in $(seq 1 180); do
-  succeeded="$(kubectl get job payments-migrations -n "$NAMESPACE" -o jsonpath='{.status.succeeded}')"
-  failed="$(kubectl get job payments-migrations -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}')"
-  if [ "${succeeded:-0}" -ge 1 ]; then break; fi
-  if [ "$failed" = "True" ]; then
-    kubectl logs job/payments-migrations -n "$NAMESPACE" --all-containers --tail=200 || true
-    echo "##vso[task.logissue type=error]Migrations falharam. A versão anterior da API continua no ar."
-    exit 1
-  fi
+deploy_api payments-api 30-payments-api.yaml
+deploy_api sales-api 50-sales-api.yaml
+
+log "Ingress"
+# O ingress antigo (só da Payments) foi substituído pelo "platform" (/orders e /payments).
+kubectl delete ingress payments-api -n "$NAMESPACE" --ignore-not-found
+render 60-ingress.yaml | kubectl apply -f -
+
+ip=""
+for _ in $(seq 1 30); do
+  ip="$(kubectl get ingress platform -n "$NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+  [ -n "$ip" ] && break
   sleep 5
 done
-if [ "${succeeded:-0}" -lt 1 ]; then
-  kubectl logs job/payments-migrations -n "$NAMESPACE" --all-containers --tail=200 || true
-  echo "##vso[task.logissue type=error]Migrations não terminaram a tempo."
-  exit 1
-fi
-kubectl logs job/payments-migrations -n "$NAMESPACE" --all-containers --tail=50
-
-log "API (imagem payments-api:${IMAGE_TAG})"
-render 30-payments-api.yaml | kubectl apply -f -
-if ! kubectl rollout status deployment/payments-api -n "$NAMESPACE" --timeout=300s; then
-  kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/name=payments-api
-  log "Rollout falhou: voltando para a versão anterior"
-  kubectl rollout undo deployment/payments-api -n "$NAMESPACE"
-  echo "##vso[task.logissue type=error]Nova versão não ficou pronta. Rollback aplicado."
-  exit 1
-fi
-
-ip="$(kubectl get ingress payments-api -n "$NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
-log "Deploy concluído: http://${ip:-<ip ainda sendo atribuído>}/health/ready"
+log "Deploy concluído: http://${ip:-<ip ainda sendo atribuído>}  (POST /orders, POST /payments, GET /health/ready)"

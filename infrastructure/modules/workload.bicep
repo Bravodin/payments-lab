@@ -111,7 +111,20 @@ module monitoring 'monitoring.bicep' = {
     location: location
     namePrefix: namePrefix
     apiPrincipalId: identities.outputs.apiPrincipalId
+    salesPrincipalId: identities.outputs.salesPrincipalId
     alertEmail: alertEmail
+    tags: tags
+  }
+}
+
+
+module serviceBus 'servicebus.bicep' = {
+  name: 'servicebus'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    paymentsPrincipalId: identities.outputs.apiPrincipalId
+    salesPrincipalId: identities.outputs.salesPrincipalId
     tags: tags
   }
 }
@@ -126,3 +139,6 @@ output migratorClientId string = identities.outputs.migratorClientId
 output keyVaultName string = keyVault.outputs.name
 output keyVaultUri string = keyVault.outputs.uri
 output appInsightsName string = monitoring.outputs.appInsightsName
+output serviceBusName string = serviceBus.outputs.name
+output serviceBusNamespace string = serviceBus.outputs.fullyQualifiedNamespace
+output salesClientId string = identities.outputs.salesClientId

@@ -100,6 +100,27 @@ resource database 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
   }
 }
 
+// Banco próprio da Sales.Api (nada compartilhado com o banco da Payments).
+resource salesDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
+  parent: sqlServer
+  name: 'Sales'
+  location: location
+  tags: tags
+  sku: {
+    name: 'GP_S_Gen5'
+    tier: 'GeneralPurpose'
+    family: 'Gen5'
+    capacity: maxVCores
+  }
+  properties: {
+    autoPauseDelay: autoPauseDelayMinutes
+    minCapacity: json('0.5')
+    maxSizeBytes: 34359738368 // 32 GB
+    zoneRedundant: false
+    requestedBackupStorageRedundancy: 'Local'
+  }
+}
+
 resource privateDnsZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   name: privateDnsZoneName
   location: 'global'
@@ -160,3 +181,4 @@ resource privateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneG
 output serverName string = sqlServer.name
 output serverFqdn string = sqlServer.properties.fullyQualifiedDomainName
 output databaseName string = database.name
+output salesDatabaseName string = salesDatabase.name

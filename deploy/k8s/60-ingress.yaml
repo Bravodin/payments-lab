@@ -1,0 +1,35 @@
+# Ingress NGINX gerenciado (add-on App Routing do AKS): um IP para as duas APIs.
+#   /orders...   -> Sales.Api
+#   /payments... -> Payments.Api
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: platform
+  namespace: ${NAMESPACE}
+spec:
+  ingressClassName: webapprouting.kubernetes.azure.com
+  rules:
+    - http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: sales-api
+                port:
+                  name: http
+          - path: /payments
+            pathType: Prefix
+            backend:
+              service:
+                name: payments-api
+                port:
+                  name: http
+          # Health da Payments exposto para os testes de fumaça e para a demonstração.
+          - path: /health
+            pathType: Prefix
+            backend:
+              service:
+                name: payments-api
+                port:
+                  name: http

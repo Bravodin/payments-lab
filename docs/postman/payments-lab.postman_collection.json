@@ -1,0 +1,230 @@
+{
+  "info": {
+    "name": "Payments Lab",
+    "description": "Operações da plataforma (Sales + Payments) no AKS. Ajuste a variável baseUrl para o IP do ingress.\n\nOrdem sugerida para a demonstração: 1) Health, 2) Pedido completo, 3) Idempotência, 4) Validações.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://74.163.162.60" },
+    { "key": "customerId", "value": "7b1e2c3d-4f5a-4b6c-8d9e-0f1a2b3c4d5e" },
+    { "key": "orderKey", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "paymentKey", "value": "" },
+    { "key": "paymentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "item": [
+        {
+          "name": "Live",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health/live" }
+        },
+        {
+          "name": "Ready (banco + chave do Key Vault)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" }
+        }
+      ]
+    },
+    {
+      "name": "2. Pedido completo (Sales -> Service Bus -> Payments -> Sales)",
+      "item": [
+        {
+          "name": "Criar pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": [
+                "// Chave nova a cada execução (uma compra nova).",
+                "pm.collectionVariables.set('orderKey', 'pedido-' + Date.now());"
+              ] }
+            },
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "const body = pm.response.json();",
+                "pm.collectionVariables.set('orderId', body.id);",
+                "pm.test('Nasce PendingPayment', () => pm.expect(body.status).to.eql('PendingPayment'));"
+              ] }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{orderKey}}" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    { \"sku\": \"CAMISETA-P\", \"quantity\": 2, \"unitPrice\": 59.90 },\n    { \"sku\": \"BONE\", \"quantity\": 1, \"unitPrice\": 39.90 }\n  ],\n  \"total\": 159.70,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Consultar pedido (espere alguns segundos: PendingPayment -> Paid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "console.log('Status do pedido:', pm.response.json().status);"
+              ] }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders/{{orderId}}" }
+        }
+      ]
+    },
+    {
+      "name": "3. Idempotência",
+      "item": [
+        {
+          "name": "Repetir o MESMO pedido (mesma chave e corpo) -> 200, mesmo id",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('200 OK (não cria outro)', () => pm.response.to.have.status(200));",
+                "pm.test('Mesmo pedido', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('orderId')));"
+              ] }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{orderKey}}" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    { \"sku\": \"CAMISETA-P\", \"quantity\": 2, \"unitPrice\": 59.90 },\n    { \"sku\": \"BONE\", \"quantity\": 1, \"unitPrice\": 39.90 }\n  ],\n  \"total\": 159.70,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Mesma chave com OUTRO valor -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+              ] }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{orderKey}}" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    { \"sku\": \"CAMISETA-P\", \"quantity\": 10, \"unitPrice\": 59.90 }\n  ],\n  \"total\": 599.00,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Pagamento direto (POST /payments)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.collectionVariables.set('paymentKey', 'pagamento-' + Date.now());"
+              ] }
+            },
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "pm.collectionVariables.set('paymentId', pm.response.json().id);"
+              ] }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{paymentKey}}" }
+            ],
+            "url": "{{baseUrl}}/payments",
+            "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"{{$guid}}\",\n  \"amount\": 99.90,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Repetir o pagamento (mesma chave) -> 200, sem nova cobrança",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Mesmo pagamento', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('paymentId')));"
+              ] }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{paymentKey}}" }
+            ],
+            "url": "{{baseUrl}}/payments",
+            "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"00000000-0000-0000-0000-000000000000\",\n  \"amount\": 99.90,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Consultar pagamento",
+          "request": { "method": "GET", "url": "{{baseUrl}}/payments/{{paymentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "4. Validações",
+      "item": [
+        {
+          "name": "Sem Idempotency-Key -> 400",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": "{{baseUrl}}/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [ { \"sku\": \"BONE\", \"quantity\": 1, \"unitPrice\": 39.90 } ],\n  \"total\": 39.90,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Total que não confere com os itens -> 422",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+          ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "total-errado-{{$timestamp}}" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [ { \"sku\": \"CAMISETA-P\", \"quantity\": 2, \"unitPrice\": 59.90 } ],\n  \"total\": 100.00,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Item com quantidade zero -> 400",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "qtd-zero-{{$timestamp}}" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [ { \"sku\": \"BONE\", \"quantity\": 0, \"unitPrice\": 39.90 } ],\n  \"total\": 0,\n  \"currency\": \"BRL\"\n}" }
+          }
+        },
+        {
+          "name": "Pedido inexistente -> 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } } ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders/00000000-0000-0000-0000-000000000001" }
+        }
+      ]
+    }
+  ]
+}

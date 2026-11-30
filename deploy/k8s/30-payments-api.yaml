@@ -45,6 +45,9 @@ spec:
             # Traces e métricas (OpenTelemetry) com a mesma identidade, sem chave.
             - name: APPLICATIONINSIGHTS_CONNECTION_STRING
               value: "${APPLICATIONINSIGHTS_CONNECTION_STRING}"
+            # Mensageria: consome payment-requests e publica payment-results (Workload Identity).
+            - name: ServiceBus__FullyQualifiedNamespace
+              value: "${SERVICEBUS_NAMESPACE}"
             # Login pelo Entra com o token do Workload Identity: sem senha.
             - name: ConnectionStrings__Payments
               value: "Server=tcp:${SQL_SERVER},1433;Database=${SQL_DATABASE};Authentication=Active Directory Default;Encrypt=True;Connect Timeout=30"
@@ -109,22 +112,3 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: payments-api
----
-# Ingress NGINX gerenciado (add-on App Routing do AKS).
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: payments-api
-  namespace: ${NAMESPACE}
-spec:
-  ingressClassName: webapprouting.kubernetes.azure.com
-  rules:
-    - http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: payments-api
-                port:
-                  name: http

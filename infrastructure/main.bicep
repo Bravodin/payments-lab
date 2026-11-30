@@ -101,3 +101,5 @@ output migratorClientId string = workloadResources.outputs.migratorClientId
 output keyVaultName string = workloadResources.outputs.keyVaultName
 output keyVaultUri string = workloadResources.outputs.keyVaultUri
 output appInsightsName string = workloadResources.outputs.appInsightsName
+output serviceBusName string = workloadResources.outputs.serviceBusName
+output serviceBusNamespace string = workloadResources.outputs.serviceBusNamespace

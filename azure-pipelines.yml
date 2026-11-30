@@ -93,6 +93,9 @@ stages:
             payments_migrations:
               dockerfile: src/Payments.Api/Dockerfile.migrations
               image: payments-migrations
+            sales_migrations:
+              dockerfile: src/Sales.Api/Dockerfile.migrations
+              image: sales-migrations
             sales:
               dockerfile: src/Sales.Api/Dockerfile
               image: sales-api
