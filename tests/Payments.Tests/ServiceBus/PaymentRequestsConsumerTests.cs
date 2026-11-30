@@ -91,7 +91,8 @@ public sealed class PaymentRequestsConsumerTests(SqlServerFixture sql, ServiceBu
     private static async Task<PaymentResult?> ReceiveResultAsync(ServiceBusClient bus, Guid orderId)
     {
         await using var receiver = bus.CreateReceiver(PaymentResult.Queue);
-        var deadline = DateTime.UtcNow.AddSeconds(60);
+        // 120 s: o emulador do Service Bus no agente do pipeline às vezes demora mais de 60 s.
+        var deadline = DateTime.UtcNow.AddSeconds(120);
         while (DateTime.UtcNow < deadline)
         {
             var message = await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(5));
