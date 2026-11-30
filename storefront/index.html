@@ -126,8 +126,9 @@
         <path class="edge-line strong" d="M335,307 L375,307" marker-end="url(#arrow)" />
         <path class="edge-line strong" d="M525,295 C545,260 545,235 565,227" marker-end="url(#arrow)" />
         <text class="edge-label" x="470" y="255">/orders</text>
-        <path class="edge-line" d="M525,320 C545,360 545,470 565,482" marker-end="url(#arrow)" />
-        <text class="edge-label" x="470" y="410">/payments</text>
+        <path class="edge-line direct" d="M525,320 C545,360 545,470 565,482" marker-end="url(#arrow)" />
+        <text class="edge-label muted" x="452" y="404">/payments</text>
+        <text class="edge-label muted" x="452" y="418">direto (Postman)</text>
 
         <!-- Mensageria -->
         <path class="edge-line strong" d="M630,259 L630,320" marker-end="url(#arrow)" />
@@ -148,6 +149,7 @@
       <ol class="legend">
         <li>O navegador resolve <code>lojinha.manuelbravo.com.br</code> no Cloudflare e baixa a página do Static Web Apps.</li>
         <li>A compra vai pelo API Management (HTTPS) até o ingress do AKS, que entrega <code>/orders</code> à Sales.</li>
+        <li class="note">A rota <code>/payments</code> (tracejada) é só para chamar a Payments direto, pelo Postman ou em testes. Na compra, a Payments recebe o pedido <strong>pela fila</strong>, nunca pelo Load Balancer.</li>
         <li>A Sales grava o pedido e o pedido de pagamento no banco <code>Sales</code> (mesma transação) e o outbox publica na fila <code>payment-requests</code>.</li>
         <li>A Payments consome, cobra uma vez só (chave <code>order-&lt;id&gt;</code>) e grava pagamento + resultado no banco <code>Payments</code>; lê a chave do provedor no Key Vault.</li>
         <li>O resultado volta pela fila <code>payment-results</code>; a Sales marca o pedido <code>Paid</code> no banco e o navegador mostra.</li>
@@ -195,6 +197,7 @@
         <div><dt>Bicep</dt><dd>Linguagem da Azure para descrever infraestrutura como código (IaC): o ambiente inteiro sobe a partir de arquivos.</dd></div>
         <div><dt>CDN</dt><dd>Content Delivery Network: rede de servidores espalhados pelo mundo que entrega a página a partir do mais próximo de quem acessa.</dd></div>
         <div><dt>CI/CD</dt><dd>Integração e entrega contínuas: cada mudança é testada e publicada automaticamente.</dd></div>
+        <div><dt>Cluster</dt><dd>Conjunto de máquinas (nós) gerenciado pelo Kubernetes como uma coisa só; aqui, o AKS <code>aks-payments-dev</code>.</dd></div>
         <div><dt>CNAME</dt><dd>Registro de DNS que aponta um nome para outro (ex.: lojinha.manuelbravo.com.br → endereço do Static Web App).</dd></div>
         <div><dt>CORS</dt><dd>Cross-Origin Resource Sharing: regra do navegador que só deixa um site chamar uma API de outro domínio se a API permitir.</dd></div>
         <div><dt>Dead-letter</dt><dd>Fila separada para mensagens que não puderam ser processadas: ficam guardadas para análise e não travam as outras.</dd></div>
@@ -211,9 +214,12 @@
         <div><dt>Microsoft Entra ID</dt><dd>Serviço de identidade da Microsoft (antigo Azure AD): define quem pode acessar o quê.</dd></div>
         <div><dt>Microsoft Entra Workload ID</dt><dd>Dá a cada aplicação no AKS uma identidade do Entra ID: acesso a banco, filas e cofre sem nenhuma senha.</dd></div>
         <div><dt>NGINX</dt><dd>Servidor web e proxy reverso; no AKS faz o papel de Ingress, recebendo o tráfego e repassando às APIs.</dd></div>
+        <div><dt>Nó (node)</dt><dd>Uma máquina virtual do cluster onde os pods rodam. Aqui são 4 VMs Azure Linux (2 vCPU, 8 GB cada); se uma cair, os pods vão para as outras.</dd></div>
         <div><dt>OpenTelemetry</dt><dd>Padrão aberto para traces, métricas e logs; aqui enviados ao Application Insights.</dd></div>
         <div><dt>Outbox</dt><dd>Padrão em que a mensagem é gravada no banco junto com o dado, na mesma transação, e publicada depois.</dd></div>
+        <div><dt>Pod</dt><dd>Menor unidade do Kubernetes: um container rodando (ex.: uma instância da Payments.Api), com IP e recursos próprios.</dd></div>
         <div><dt>Private Endpoint</dt><dd>Endereço privado de um serviço dentro da rede: sem acesso pela internet.</dd></div>
+        <div><dt>Réplica</dt><dd>Cada cópia idêntica de uma API rodando ao mesmo tempo (aqui, 2 pods por API). Se uma cai ou é atualizada, a outra continua atendendo.</dd></div>
         <div><dt>Service Bus</dt><dd>Serviço de filas de mensagens da Azure: os serviços conversam sem chamar um ao outro diretamente.</dd></div>
         <div><dt>Static Web Apps</dt><dd>Hospedagem de sites estáticos da Azure, com HTTPS, CDN e domínio próprio, sem servidor para manter.</dd></div>
         <div><dt>Trace</dt><dd>Registro do caminho completo de uma requisição por todos os serviços que ela atravessa.</dd></div>

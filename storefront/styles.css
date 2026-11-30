@@ -149,3 +149,7 @@ abbr { text-decoration: underline dotted; cursor: help; }
 .glossary dl > div { padding: .35rem 0; border-bottom: 1px dashed var(--line); }
 .glossary dt { font-weight: 700; font-size: .88rem; }
 .glossary dd { margin: .1rem 0 0; color: var(--muted); font-size: .82rem; line-height: 1.4; }
+
+.diagram .edge-line.direct { stroke-dasharray: 5 4; }
+.diagram .edge-label.muted { fill: var(--muted); font-weight: 400; }
+.legend li.note { list-style: none; margin-left: -1.2rem; margin-top: .4rem; font-style: italic; }
