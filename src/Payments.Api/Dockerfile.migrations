@@ -19,18 +19,20 @@ RUN dotnet ef migrations bundle \
     --force
 
 # Estágio 2: baixa o go-sqlcmd (cria o usuário da API com login do Entra).
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS sqlcmd
+# BusyBox da Microsoft (MCR) já tem bunzip2 e tar: sem apt-get, o build não depende
+# do repositório de pacotes do Ubuntu (que já derrubou o pipeline por indisponibilidade).
+FROM mcr.microsoft.com/azurelinux/busybox:1.36 AS sqlcmd
 ARG SQLCMD_VERSION=v1.11.0
 ADD https://github.com/microsoft/go-sqlcmd/releases/download/${SQLCMD_VERSION}/sqlcmd-linux-amd64.tar.bz2 /tmp/sqlcmd.tar.bz2
-RUN apt-get update && apt-get install -y --no-install-recommends bzip2 \
- && tar -xjf /tmp/sqlcmd.tar.bz2 -C /usr/local/bin sqlcmd \
- && chmod 755 /usr/local/bin/sqlcmd
+RUN mkdir -p /out \
+ && bunzip2 -c /tmp/sqlcmd.tar.bz2 | tar -x -C /out sqlcmd \
+ && chmod 755 /out/sqlcmd
 
 # Estágio 3: só o necessário para rodar.
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS final
 WORKDIR /app
 COPY --from=bundle /out/efbundle ./efbundle
-COPY --from=sqlcmd /usr/local/bin/sqlcmd /usr/local/bin/sqlcmd
+COPY --from=sqlcmd /out/sqlcmd /usr/local/bin/sqlcmd
 COPY deploy/migrations/migrate.sh deploy/migrations/grant-api-user.sql ./
 # O bundle é um executável único que se extrai em disco ao iniciar. No cluster o
 # sistema de arquivos é somente leitura: só /tmp (volume emptyDir) é gravável.
