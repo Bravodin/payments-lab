@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Sales.Api.Features.Orders;
+using Sales.Api.Features.Orders.Outbox;
 using Sales.Api.Features.Orders.Persistence;
 
 namespace Sales.Tests.Sql;
@@ -20,7 +21,7 @@ public sealed class SqlOrderStoreTests(SqlServerFixture sql)
 
         await using (var db = sql.CreateContext())
         {
-            await new SqlOrderStore(db).GetOrAddAsync(order);
+            await new SqlOrderStore(db).GetOrAddAsync(order, PaymentRequested.ToOutbox(order, Now));
         }
 
         await using var check = sql.CreateContext();
@@ -43,7 +44,8 @@ public sealed class SqlOrderStoreTests(SqlServerFixture sql)
         var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
         {
             await using var db = sql.CreateContext();
-            var (order, created) = await new SqlOrderStore(db).GetOrAddAsync(new Order(Guid.NewGuid(), key, request, Now));
+            var candidate = new Order(Guid.NewGuid(), key, request, Now);
+            var (order, created) = await new SqlOrderStore(db).GetOrAddAsync(candidate, PaymentRequested.ToOutbox(candidate, Now));
             return (order.Id, created);
         }));
 
@@ -60,7 +62,7 @@ public sealed class SqlOrderStoreTests(SqlServerFixture sql)
         var order = NewOrder(NewKey());
         await using (var db = sql.CreateContext())
         {
-            await new SqlOrderStore(db).GetOrAddAsync(order);
+            await new SqlOrderStore(db).GetOrAddAsync(order, PaymentRequested.ToOutbox(order, Now));
         }
 
         await using var dbA = sql.CreateContext();

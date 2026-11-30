@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Sales.Api.Features.Orders.Outbox;
 
 namespace Sales.Api.Features.Orders.Persistence;
 
@@ -8,9 +9,12 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
 {
     public DbSet<Order> Orders => Set<Order>();
 
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Order>(Configure);
+        modelBuilder.Entity<OutboxMessage>(ConfigureOutbox);
     }
 
     private static void Configure(EntityTypeBuilder<Order> order)
@@ -43,5 +47,21 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
             item.Ignore(i => i.LineTotal);
         });
         order.Navigation(o => o.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+
+    private static void ConfigureOutbox(EntityTypeBuilder<OutboxMessage> message)
+    {
+        message.ToTable("OutboxMessages");
+        message.HasKey(m => m.Id);
+        message.Property(m => m.Id).ValueGeneratedNever();
+        message.Property(m => m.Type).HasMaxLength(100).IsUnicode(false).IsRequired();
+        message.Property(m => m.Destination).HasMaxLength(100).IsUnicode(false).IsRequired();
+        message.Property(m => m.Payload).IsRequired();
+        message.Property(m => m.LastError).HasMaxLength(1000);
+
+        // Busca do publicador: pendentes, mais antigas primeiro. Índice só das pendentes.
+        message.HasIndex(m => m.CreatedAt)
+            .HasDatabaseName("IX_OutboxMessages_Pending")
+            .HasFilter("[ProcessedAt] IS NULL");
     }
 }

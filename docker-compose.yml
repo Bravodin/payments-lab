@@ -1,7 +1,7 @@
 # Ambiente local de desenvolvimento.
 # Em Azure o banco é o Azure SQL; aqui é o mesmo motor (SQL Server) em container.
 #
-#   docker compose up -d      sobe o banco
+#   docker compose up -d      sobe o banco e o emulador do Service Bus
 #   docker compose down       para (os dados ficam no volume)
 #   docker compose down -v    para e apaga os dados
 
@@ -24,6 +24,26 @@ services:
       timeout: 5s
       retries: 20
       start_period: 15s
+
+
+  # Emulador do Azure Service Bus (usa o SQL Server acima para guardar as mensagens).
+  # Filas definidas em deploy/servicebus-emulator/Config.json.
+  servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    container_name: payments-servicebus
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: sqlserver
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD no arquivo .env (veja .env.example)}"
+      SQL_WAIT_INTERVAL: "0"
+    volumes:
+      - ./deploy/servicebus-emulator/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    ports:
+      - "5672:5672"   # AMQP (as APIs)
+      - "5300:5300"   # health check do emulador
 
 volumes:
   sqlserver-data:

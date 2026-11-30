@@ -38,7 +38,7 @@ Nenhuma senha fica no repositório. Antes de subir pela primeira vez:
 
 ```powershell
 dotnet tool restore        # instala o dotnet-ef na versão do repositório
-docker compose up -d       # sobe o SQL Server local
+docker compose up -d       # sobe o SQL Server e o emulador do Service Bus
 dotnet run --project src/Payments.Api   # http://localhost:5125
 dotnet run --project src/Sales.Api      # http://localhost:5163 (outro terminal)
 ```
@@ -60,6 +60,25 @@ Nova migration:
 ```powershell
 dotnet ef migrations add <Nome> --project src/Payments.Api --output-dir Features/Payments/Persistence/Migrations
 ```
+
+## Mensageria (Service Bus + outbox)
+
+Ao criar um pedido, a Sales grava **na mesma transação** o pedido e a mensagem
+`PaymentRequested` (tabela `OutboxMessages` do banco `Sales`). Um worker da própria Sales
+publica as mensagens pendentes na fila `payment-requests` do Service Bus:
+
+- broker fora do ar: a mensagem fica pendente e é tentada de novo (espera dobra a cada falha, até 5 min);
+- vários pods: cada um reserva o seu lote (`UPDLOCK, READPAST`), sem pegar a mesma mensagem;
+- queda entre publicar e marcar como enviada: a mensagem sai de novo com o **mesmo** `MessageId`
+  e a mesma chave de idempotência (`order-<id>`), e o consumidor trata a repetição.
+
+Localmente, o `docker compose` sobe o **emulador do Service Bus** (filas em
+`deploy/servicebus-emulator/Config.json`), e a Sales usa a connection string do emulador que
+está no `appsettings.Development.json` (a chave `SAS_KEY_VALUE` é fixa e pública, só existe
+no emulador). No Azure, a conexão será por Workload Identity, sem chave.
+
+Sem Service Bus configurado, a Sales sobe normalmente e avisa no log que as mensagens ficam
+pendentes no outbox.
 
 ## Imagens Docker
 

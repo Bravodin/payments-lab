@@ -1,0 +1,55 @@
+namespace Sales.Api.Features.Orders.Outbox;
+
+// Mensagem a publicar, gravada na MESMA transação do pedido.
+// Assim nunca existe pedido sem mensagem, nem mensagem sem pedido.
+public sealed class OutboxMessage
+{
+    public OutboxMessage(Guid id, string type, string destination, string payload, DateTimeOffset createdAt)
+    {
+        Id = id;
+        Type = type;
+        Destination = destination;
+        Payload = payload;
+        CreatedAt = createdAt;
+    }
+
+    private OutboxMessage() { } // Para ORM
+
+    // Também é o MessageId no Service Bus: um reenvio usa o mesmo id.
+    public Guid Id { get; private set; }
+
+    public string Type { get; private set; } = string.Empty;
+
+    // Fila ou tópico de destino.
+    public string Destination { get; private set; } = string.Empty;
+
+    // Corpo em JSON.
+    public string Payload { get; private set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset? ProcessedAt { get; private set; }
+
+    // Reserva de um publicador (e espera antes de nova tentativa, após falha).
+    public DateTimeOffset? LockedUntil { get; private set; }
+
+    public int Attempts { get; private set; }
+
+    public string? LastError { get; private set; }
+
+    public void MarkPublished(DateTimeOffset at)
+    {
+        ProcessedAt = at;
+        LockedUntil = null;
+        LastError = null;
+    }
+
+    public void MarkFailed(string reason, DateTimeOffset retryAt)
+    {
+        Attempts++;
+        LastError = reason.Length > 1000 ? reason[..1000] : reason;
+        LockedUntil = retryAt;
+    }
+
+    public void Lock(DateTimeOffset until) => LockedUntil = until;
+}

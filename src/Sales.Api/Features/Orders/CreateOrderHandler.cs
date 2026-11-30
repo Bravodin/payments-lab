@@ -1,3 +1,5 @@
+using Sales.Api.Features.Orders.Outbox;
+
 namespace Sales.Api.Features.Orders;
 
 public enum CreateOrderOutcome
@@ -39,8 +41,11 @@ public sealed class CreateOrderHandler(IOrderStore store, TimeProvider time)
                 Error: $"O total informado ({request.Total}) não confere com a soma dos itens ({itemsTotal}).");
         }
 
-        var (order, created) = await store.GetOrAddAsync(
-            new Order(Guid.NewGuid(), idempotencyKey, request, time.GetUtcNow()), cancellationToken);
+        var now = time.GetUtcNow();
+        var newOrder = new Order(Guid.NewGuid(), idempotencyKey, request, now);
+
+        // Pedido e pedido de pagamento gravados juntos (outbox): a mensagem sai depois, pelo publicador.
+        var (order, created) = await store.GetOrAddAsync(newOrder, PaymentRequested.ToOutbox(newOrder, now), cancellationToken);
 
         if (created)
         {

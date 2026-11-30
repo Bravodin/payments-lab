@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Sales.Api.Features.Orders.Outbox;
 
 namespace Sales.Api.Features.Orders.Persistence;
 
@@ -8,14 +9,17 @@ public sealed class SqlOrderStore(SalesDbContext db) : IOrderStore
     private const int UniqueIndexViolation = 2601;
     private const int UniqueConstraintViolation = 2627;
 
-    public async Task<(Order Order, bool Created)> GetOrAddAsync(Order order, CancellationToken cancellationToken = default)
+    public async Task<(Order Order, bool Created)> GetOrAddAsync(Order order, OutboxMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(message);
 
         db.Orders.Add(order);
+        db.OutboxMessages.Add(message);
 
         try
         {
+            // Um único SaveChanges = uma transação: pedido e mensagem, ou nenhum dos dois.
             // Quem decide quem chegou primeiro é o índice único, não um SELECT antes.
             await db.SaveChangesAsync(cancellationToken);
             return (order, true);
