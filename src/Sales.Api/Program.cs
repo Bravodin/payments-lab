@@ -1,50 +1,64 @@
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using Sales.Api;
+using Sales.Api.Features.Orders;
+using Sales.Api.Features.Orders.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+
+// Status como texto no JSON ("PendingPayment"), e não como número.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+var healthChecks = builder.Services.AddHealthChecks();
+
+// Com connection string: SQL Server (banco "Sales", próprio da Sales).
+// Sem ela: armazenamento em memória, usado nos testes que não precisam de banco.
+var connectionString = builder.Configuration.GetConnectionString("Sales");
+if (connectionString is not null)
+{
+    builder.Services.AddDbContext<SalesDbContext>(options =>
+        options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+    builder.Services.AddScoped<IOrderStore, SqlOrderStore>();
+    healthChecks.AddDbContextCheck<SalesDbContext>("sql", tags: [HealthEndpoints.ReadyTag]);
+}
+else
+{
+    builder.Services.AddSingleton<IOrderStore, InMemoryOrderStore>();
+}
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<CreateOrderHandler>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+if (connectionString is null)
+{
+#pragma warning disable CA1848 // Mensagem única na partida: não compensa um LoggerMessage.
+    app.Logger.LogWarning(
+        "ConnectionStrings:Sales não configurada: usando armazenamento EM MEMÓRIA (dados somem ao reiniciar). " +
+        "Para usar o SQL Server local, configure o dotnet user-secrets (veja o README).");
+#pragma warning restore CA1848
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-}
 
-// No cluster o TLS termina no ingress; o redirecionamento só faz sentido rodando local.
-if (app.Environment.IsDevelopment())
-{
+    // Só em desenvolvimento: cria/atualiza o banco local ao subir.
+    if (connectionString is not null)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SalesDbContext>().Database.MigrateAsync();
+    }
+
+    // No cluster o TLS termina no ingress; o redirecionamento só faz sentido rodando local.
     app.UseHttpsRedirection();
 }
 
+app.MapOrders();
 app.MapHealthEndpoints();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
-
-app.Run();
-
-sealed record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+await app.RunAsync();

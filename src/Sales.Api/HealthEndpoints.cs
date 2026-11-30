@@ -2,8 +2,9 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 namespace Sales.Api;
 
-// Probes do Kubernetes. A Sales ainda não tem dependências: ready = live.
-// Quando ganhar banco (work item 48), o check entra com a tag "ready".
+// Probes do Kubernetes:
+// - /health/live:  o processo está de pé (não verifica dependências)
+// - /health/ready: pode receber tráfego (verifica o banco Sales, quando configurado)
 public static class HealthEndpoints
 {
     public const string ReadyTag = "ready";

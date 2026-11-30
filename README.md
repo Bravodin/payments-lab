@@ -23,24 +23,28 @@ Nenhuma senha fica no repositório. Antes de subir pela primeira vez:
    # edite o .env: MSSQL_SA_PASSWORD=<sua-senha>
    ```
 
-2. Guarde a connection string da API no `dotnet user-secrets`, usando a **mesma senha**:
+2. Guarde as connection strings das APIs no `dotnet user-secrets`, usando a **mesma senha**.
+   Cada API tem o **seu próprio banco** no mesmo SQL Server local (`Payments` e `Sales`):
 
    ```powershell
    dotnet user-secrets set "ConnectionStrings:Payments" "Server=localhost,1433;Database=Payments;User Id=sa;Password=<sua-senha>;TrustServerCertificate=True" --project src/Payments.Api
+   dotnet user-secrets set "ConnectionStrings:Sales" "Server=localhost,1433;Database=Sales;User Id=sa;Password=<sua-senha>;TrustServerCertificate=True" --project src/Sales.Api
    ```
 
-   O segredo fica no seu perfil do Windows (`%APPDATA%\Microsoft\UserSecrets\`), fora do repositório.
-   Sem ele, a API sobe com armazenamento **em memória** e avisa isso no log.
+   Os segredos ficam no seu perfil do Windows (`%APPDATA%\Microsoft\UserSecrets\`), fora do repositório.
+   Sem eles, as APIs sobem com armazenamento **em memória** e avisam isso no log.
 
 ### Subir
 
 ```powershell
 dotnet tool restore        # instala o dotnet-ef na versão do repositório
 docker compose up -d       # sobe o SQL Server local
-dotnet run --project src/Payments.Api
+dotnet run --project src/Payments.Api   # http://localhost:5125
+dotnet run --project src/Sales.Api      # http://localhost:5163 (outro terminal)
 ```
 
-Em Development, a API aplica as migrations ao subir. Use `src/Payments.Api/Payments.Api.http` para chamar os endpoints.
+Em Development, cada API aplica as próprias migrations ao subir. Use os arquivos
+`src/Payments.Api/Payments.Api.http` e `src/Sales.Api/Sales.Api.http` para chamar os endpoints.
 
 Para trocar a senha depois que o banco já foi criado, apague o volume (`docker compose down -v`),
 atualize o `.env` e o user-secret e suba de novo. Os dados locais são perdidos.

@@ -1,6 +1,34 @@
 @Sales.Api_HostAddress = http://localhost:5163
 
-GET {{Sales.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+# Repita a mesma chamada: devolve o mesmo pedido (200), sem criar outro.
+POST {{Sales.Api_HostAddress}}/orders
+Content-Type: application/json
+Idempotency-Key: carrinho-1-tentativa-1
+
+{
+  "customerId": "7b1e2c3d-4f5a-4b6c-8d9e-0f1a2b3c4d5e",
+  "items": [
+    { "sku": "CAMISETA-P", "quantity": 2, "unitPrice": 59.90 },
+    { "sku": "BONE", "quantity": 1, "unitPrice": 39.90 }
+  ],
+  "total": 159.70,
+  "currency": "BRL"
+}
+
+###
+
+# Total que não confere com os itens: 422.
+POST {{Sales.Api_HostAddress}}/orders
+Content-Type: application/json
+Idempotency-Key: carrinho-2-tentativa-1
+
+{
+  "customerId": "7b1e2c3d-4f5a-4b6c-8d9e-0f1a2b3c4d5e",
+  "items": [
+    { "sku": "CAMISETA-P", "quantity": 2, "unitPrice": 59.90 }
+  ],
+  "total": 100.00,
+  "currency": "BRL"
+}
 
 ###

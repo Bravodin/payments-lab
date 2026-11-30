@@ -1,0 +1,47 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Sales.Api.Features.Orders.Persistence;
+
+// Banco próprio da Sales: nada é compartilhado com o banco da Payments.
+public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : DbContext(options)
+{
+    public DbSet<Order> Orders => Set<Order>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Order>(Configure);
+    }
+
+    private static void Configure(EntityTypeBuilder<Order> order)
+    {
+        order.ToTable("Orders");
+        order.HasKey(o => o.Id);
+        order.Property(o => o.Id).ValueGeneratedNever();
+
+        order.Property(o => o.IdempotencyKey).HasMaxLength(100).IsRequired();
+        order.Property(o => o.Total).HasPrecision(18, 2);
+        order.Property(o => o.Currency).HasMaxLength(3).IsFixedLength().IsUnicode(false).IsRequired();
+        order.Property(o => o.Status).HasConversion<string>().HasMaxLength(20).IsUnicode(false);
+
+        // Idempotência entre pods: o banco aceita só um INSERT por chave.
+        order.HasIndex(o => o.IdempotencyKey).IsUnique();
+        order.HasIndex(o => o.CustomerId);
+
+        // Concorrência otimista (ex.: resultado do pagamento x cancelamento).
+        order.Property<byte[]>("RowVersion").IsRowVersion();
+
+        // Itens: tabela OrderItems, pertencem ao pedido (sem existência própria).
+        order.OwnsMany(o => o.Items, item =>
+        {
+            item.ToTable("OrderItems");
+            item.WithOwner().HasForeignKey("OrderId");
+            item.Property<int>("Id").ValueGeneratedOnAdd();
+            item.HasKey("Id");
+            item.Property(i => i.Sku).HasMaxLength(50).IsRequired();
+            item.Property(i => i.UnitPrice).HasPrecision(18, 2);
+            item.Ignore(i => i.LineTotal);
+        });
+        order.Navigation(o => o.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
