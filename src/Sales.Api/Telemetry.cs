@@ -26,6 +26,30 @@ public static class Telemetry
 
     public static readonly Counter<long> OrderStatusChanges =
         Meter.CreateCounter<long>("orders.status_changes", description: "Pedidos que chegaram a um status (tag status).");
+    // Marca a operação atual (requisição HTTP ou mensagem) com os dados de idempotência.
+    // Vira colunas no Application Insights (Properties): dá para provar, por chave, que
+    // várias tentativas resultaram num único pedido/pagamento. Payloads não são gravados.
+    public static void TagIdempotency(string? key, string outcome, Guid? orderId = null, Guid? paymentId = null)
+    {
+        var activity = Activity.Current;
+        if (activity is null)
+        {
+            return;
+        }
+
+        activity.SetTag("idempotency.key", key);
+        activity.SetTag("idempotency.outcome", outcome);
+        if (orderId is { } order)
+        {
+            activity.SetTag("order.id", order.ToString());
+        }
+
+        if (paymentId is { } payment)
+        {
+            activity.SetTag("payment.id", payment.ToString());
+        }
+    }
+
     // Liga o OpenTelemetry só se houver Application Insights configurado.
     // Autenticação pelo Microsoft Entra (Workload Identity no AKS, az login local): sem chave.
     public static void AddTelemetry(this WebApplicationBuilder builder)

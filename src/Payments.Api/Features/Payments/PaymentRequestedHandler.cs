@@ -23,16 +23,19 @@ public sealed partial class PaymentRequestedHandler(
         switch (result.Outcome)
         {
             case CreatePaymentOutcome.Created:
+                Telemetry.TagIdempotency(request.IdempotencyKey, "created", request.OrderId, result.Payment!.Id);
                 LogProcessed(request.OrderId, result.Payment!.Status);
                 return MessageOutcome.Completed;
 
             // Repetição: o pagamento já existe (o resultado já foi ou será publicado). Nada a fazer.
             case CreatePaymentOutcome.Replayed:
+                Telemetry.TagIdempotency(request.IdempotencyKey, "replayed", request.OrderId);
                 LogDuplicate(messageId, request.OrderId);
                 return MessageOutcome.Completed;
 
             // Dados inválidos ou chave reaproveitada com outro valor: tentar de novo não resolve.
             default:
+                Telemetry.TagIdempotency(request.IdempotencyKey, "rejected", request.OrderId);
                 return MessageOutcome.DeadLettered(result.Error ?? result.Outcome.ToString());
         }
     }

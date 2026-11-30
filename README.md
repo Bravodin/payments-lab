@@ -344,6 +344,19 @@ sem chave: só aceita telemetria autenticada pelo Microsoft Entra.
 - **Métricas de negócio** (painel *Payments lab* em Azure Monitor → Workbooks):
   pagamentos e pedidos por status, mensagens publicadas, falhas de publicação, dead-letters
   e pagamentos parados (quantidade e idade do mais antigo).
+- **Idempotência rastreável:** cada requisição e mensagem leva `idempotency.key`, `idempotency.outcome`
+  (`created`, `replayed`, `rejected`, …), `order.id` e `payment.id` (nunca o payload). Prova, por chave,
+  que várias tentativas viraram um único pedido:
+
+  ```kusto
+  AppRequests
+  | where Name == "POST /orders"
+  | extend Chave = tostring(Properties["idempotency.key"]), Pedido = tostring(Properties["order.id"]),
+           Resultado = tostring(Properties["idempotency.outcome"])
+  | summarize Requisicoes = count(), Pedidos = dcount(Pedido), Resultados = make_set(Resultado) by Chave
+  | where Requisicoes > 1
+  ```
+
 - **Alerta:** pagamento parado em Processing/Unknown há mais de 1 hora (precisa de
   `ALERT_EMAIL` no deploy da infraestrutura).
 - **Custo:** teto diário de ingestão de 0,5 GB e retenção de 30 dias.

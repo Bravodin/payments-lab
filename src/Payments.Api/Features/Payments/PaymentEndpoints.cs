@@ -23,6 +23,7 @@ public static class PaymentEndpoints
         CreatePaymentHandler handler)
     {
         var result = await handler.HandleAsync(idempotencyKey, request);
+        Telemetry.TagIdempotency(idempotencyKey, Outcome(result.Outcome), result.Payment?.OrderId, result.Payment?.Id);
 
         return result.Outcome switch
         {
@@ -42,6 +43,14 @@ public static class PaymentEndpoints
             _ => Results.Ok(PaymentResponse.From(result.Payment))
         };
     }
+
+    private static string Outcome(CreatePaymentOutcome outcome) => outcome switch
+    {
+        CreatePaymentOutcome.Created => "created",
+        CreatePaymentOutcome.Replayed => "replayed",
+        CreatePaymentOutcome.KeyReusedWithOtherBody => "key-reused",
+        _ => "rejected"
+    };
 
     private static async Task<IResult> GetByIdAsync(Guid id, IPaymentStore store) =>
         await store.FindByIdAsync(id) is { } payment

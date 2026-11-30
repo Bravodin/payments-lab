@@ -20,6 +20,7 @@ public sealed partial class PaymentResultHandler(
         {
             // Pagamento sem pedido na Sales (ex.: criado direto pelo POST /payments). Não é nosso.
             LogUnknownOrder(result.OrderId, result.PaymentId);
+            Telemetry.TagIdempotency(messageId, "unknown-order", result.OrderId, result.PaymentId);
             return MessageOutcome.Completed;
         }
 
@@ -28,6 +29,7 @@ public sealed partial class PaymentResultHandler(
         // Repetição: o pedido já está no estado do resultado.
         if (order.Status == target)
         {
+            Telemetry.TagIdempotency(messageId, "replayed", order.Id, result.PaymentId);
             return MessageOutcome.Completed;
         }
 
@@ -35,6 +37,7 @@ public sealed partial class PaymentResultHandler(
         {
             // Ex.: pedido cancelado e pagamento aprovado depois: precisa de estorno (fora do escopo).
             LogConflict(order.Id, order.Status, result.Status);
+            Telemetry.TagIdempotency(messageId, "conflict", order.Id, result.PaymentId);
             return MessageOutcome.Completed;
         }
 
@@ -51,6 +54,7 @@ public sealed partial class PaymentResultHandler(
         await orders.UpdateAsync(order, cancellationToken);
         Telemetry.OrderStatusChanges.Add(1, new KeyValuePair<string, object?>("status", order.Status.ToString()));
         LogApplied(order.Id, order.Status);
+        Telemetry.TagIdempotency(messageId, "applied", order.Id, result.PaymentId);
         return MessageOutcome.Completed;
     }
 

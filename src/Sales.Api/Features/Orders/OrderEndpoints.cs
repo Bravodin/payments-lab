@@ -39,6 +39,7 @@ public static class OrderEndpoints
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(idempotencyKey, request, cancellationToken);
+        Telemetry.TagIdempotency(idempotencyKey, Outcome(result.Outcome), result.Order?.Id);
 
         return result.Outcome switch
         {
@@ -54,6 +55,14 @@ public static class OrderEndpoints
             _ => Results.Ok(OrderResponse.From(result.Order!))
         };
     }
+
+    private static string Outcome(CreateOrderOutcome outcome) => outcome switch
+    {
+        CreateOrderOutcome.Created => "created",
+        CreateOrderOutcome.Replayed => "replayed",
+        CreateOrderOutcome.KeyReusedWithOtherBody => "key-reused",
+        _ => "rejected"
+    };
 
     private static async Task<IResult> GetByIdAsync(Guid id, IOrderStore store, CancellationToken cancellationToken) =>
         await store.FindByIdAsync(id, cancellationToken) is { } order
