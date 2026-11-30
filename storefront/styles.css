@@ -1,3 +1,6 @@
+/* O atributo hidden precisa vencer o display das classes (ex.: .sorry é grid). */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #f6f7fb; --card: #fff; --text: #1d2433; --muted: #6b7385; --line: #e3e6ee;
   --primary: #2f5bea; --ok: #1a8f55; --warn: #b7791f; --bad: #c53030;
