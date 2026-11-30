@@ -12,6 +12,7 @@
   <header class="topbar">
     <div class="brand">🛒 Lojinha <span>Payments Lab</span></div>
     <div class="top-actions">
+      <button id="open-workflow" class="btn small">Fluxo de trabalho</button>
       <button id="open-architecture" class="btn small">Arquitetura</button>
       <div class="api" id="api-status" title="API">verificando API…</div>
     </div>
@@ -226,6 +227,77 @@
         <div><dt>VNet</dt><dd>Virtual Network: rede privada na Azure, onde ficam o cluster, o banco e o cofre.</dd></div>
       </dl>
     </footer>
+  </dialog>
+
+  <!-- Fluxo de trabalho: da tarefa no Boards até o work item fechado. -->
+  <dialog id="workflow" class="architecture">
+    <header class="arch-header">
+      <h1>Fluxo de trabalho</h1>
+      <button id="close-workflow" class="btn small">Fechar</button>
+    </header>
+
+    <div class="arch-diagram">
+      <svg class="diagram swimlane" viewBox="0 0 1100 530" role="img" aria-labelledby="workflow-title">
+        <title id="workflow-title">Fluxo de trabalho do Payments Lab em raias</title>
+        <defs>
+          <marker id="arrow-wf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
+          </marker>
+        </defs>
+
+        <!-- Estados do work item -->
+        <text class="lane-label" x="70" y="44">Work item</text>
+        <g class="state"><rect x="150" y="28" width="80" height="24" rx="12" /><text x="190" y="44">New</text></g>
+        <g class="state"><rect x="255" y="28" width="80" height="24" rx="12" /><text x="295" y="44">Active</text></g>
+        <g class="state"><rect x="885" y="28" width="80" height="24" rx="12" /><text x="925" y="44">Resolved</text></g>
+        <g class="state done"><rect x="990" y="28" width="80" height="24" rx="12" /><text x="1030" y="44">Closed</text></g>
+        <path class="state-line" d="M230,40 H255 M335,40 H885 M965,40 H990" />
+
+        <!-- Raias -->
+        <g class="lane"><rect x="10" y="70" width="1080" height="70" /><text class="lane-label" x="70" y="109">Gestor / PO</text></g>
+        <g class="lane alt"><rect x="10" y="145" width="1080" height="70" /><text class="lane-label" x="70" y="184">Dev</text></g>
+        <g class="lane"><rect x="10" y="220" width="1080" height="70" /><text class="lane-label" x="70" y="252">Azure Repos</text><text class="lane-sub" x="70" y="268">Git · PR</text></g>
+        <g class="lane alt"><rect x="10" y="295" width="1080" height="70" /><text class="lane-label" x="70" y="327">Azure</text><text class="lane-label" x="70" y="343">Pipelines</text></g>
+        <g class="lane"><rect x="10" y="370" width="1080" height="70" /><text class="lane-label" x="70" y="402">Ambientes</text><text class="lane-sub" x="70" y="418">AKS</text></g>
+        <g class="lane alt"><rect x="10" y="445" width="1080" height="70" /><text class="lane-label" x="70" y="484">GitHub</text></g>
+
+        <!-- Passos -->
+        <g class="node step"><rect x="144" y="80" width="92" height="50" rx="8" /><text x="190" y="101">1 · Cria tarefa</text><text class="sub" x="190" y="117">título, descrição, goals</text></g>
+        <g class="node step"><rect x="249" y="155" width="92" height="50" rx="8" /><text x="295" y="176">2 · Pega a tarefa</text><text class="sub" x="295" y="192">New → Active</text></g>
+        <g class="node step"><rect x="354" y="230" width="92" height="50" rx="8" /><text x="400" y="251">3 · Branch</text><text class="sub" x="400" y="267">feature/&lt;id&gt; · AB#id</text></g>
+        <g class="node step"><rect x="459" y="230" width="92" height="50" rx="8" /><text x="505" y="251">4 · Abre o PR</text><text class="sub" x="505" y="267">para a main</text></g>
+        <g class="node step"><rect x="564" y="305" width="92" height="50" rx="8" /><text x="610" y="326">5 · Build do PR</text><text class="sub" x="610" y="342">testes · imagens</text></g>
+        <g class="node step approve"><rect x="669" y="80" width="92" height="50" rx="8" /><text x="715" y="101">6 · Aprova o PR</text><text class="sub" x="715" y="117">review · Squash</text></g>
+        <g class="node step"><rect x="774" y="305" width="92" height="50" rx="8" /><text x="820" y="326">7 · CI/CD main</text><text class="sub" x="820" y="342">imagens no ACR</text></g>
+        <g class="node step"><rect x="879" y="380" width="92" height="50" rx="8" /><text x="925" y="398">8 · Deploy</text><text class="sub" x="925" y="413">dev → qa → prod</text><text class="sub" x="925" y="425">qa/prod aprovados</text></g>
+        <g class="node step"><rect x="879" y="455" width="92" height="50" rx="8" /><text x="925" y="476">9 · Espelho</text><text class="sub" x="925" y="492">histórico limpo</text></g>
+        <g class="node step done"><rect x="984" y="80" width="92" height="50" rx="8" /><text x="1030" y="101">10 · Testa</text><text class="sub" x="1030" y="117">Resolved → Closed</text></g>
+
+        <!-- Setas -->
+        <path class="edge-line strong" d="M236,105 H242.5 V180 H249" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M341,180 H347.5 V255 H354" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M446,255 H459" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M551,255 H557.5 V330 H564" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M656,330 H662.5 V105 H669" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M761,105 H767.5 V330 H774" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M866,330 H872.5 V405 H879" marker-end="url(#arrow-wf)" />
+        <path class="edge-line" d="M866,330 H872.5 V480 H879" marker-end="url(#arrow-wf)" />
+        <path class="edge-line strong" d="M971,405 H977.5 V105 H984" marker-end="url(#arrow-wf)" />
+      </svg>
+
+      <ol class="legend">
+        <li><strong>Gestor / PO</strong> cria a tarefa no Azure Boards: título, descrição, goals e critérios de aceite. Estado <em>New</em>.</li>
+        <li><strong>Dev</strong> assume a tarefa (estado <em>Active</em>).</li>
+        <li>Cria a branch <code>feature/&lt;id&gt;-…</code> no Azure Repos; cada commit cita <code>AB#&lt;id&gt;</code>, ligando o código à tarefa.</li>
+        <li>Abre o pull request para a <code>main</code>.</li>
+        <li>O pipeline valida o PR: build, 116 testes e imagens (política da <code>main</code>: sem build verde, não entra).</li>
+        <li><strong>Gestor</strong> revisa e aprova; o merge é feito com Squash e a branch é apagada.</li>
+        <li>Na <code>main</code>, o CI/CD gera as imagens com a tag do commit e publica no Azure Container Registry.</li>
+        <li>Deploy em <strong>dev</strong> automático; <strong>qa</strong> e <strong>prod</strong> com aprovação. Publicado: estado <em>Resolved</em>.</li>
+        <li>Os fontes são espelhados no GitHub público, com o histórico limpo.</li>
+        <li>Depois de testado no ambiente, a tarefa vai para <em>Closed</em>.</li>
+      </ol>
+    </div>
   </dialog>
 </body>
 </html>

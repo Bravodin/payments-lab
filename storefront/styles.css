@@ -153,3 +153,18 @@ abbr { text-decoration: underline dotted; cursor: help; }
 .diagram .edge-line.direct { stroke-dasharray: 5 4; }
 .diagram .edge-label.muted { fill: var(--muted); font-weight: 400; }
 .legend li.note { list-style: none; margin-left: -1.2rem; margin-top: .4rem; font-style: italic; }
+
+/* Fluxo de trabalho (swimlane) */
+.swimlane .lane rect { fill: #fafbfd; stroke: var(--line); }
+.swimlane .lane.alt rect { fill: #f3f6ff; }
+.swimlane .lane-label { font-size: 12px; font-weight: 700; fill: var(--text); text-anchor: middle; }
+.swimlane .lane-sub { font-size: 10px; fill: var(--muted); text-anchor: middle; }
+.swimlane .step rect { fill: #fff; stroke: var(--primary); }
+.swimlane .step.approve rect { fill: #fff6e5; stroke: #d49a2a; }
+.swimlane .step.done rect { fill: #e3f5ec; stroke: var(--ok); }
+.swimlane .node text { font-size: 11px; }
+.swimlane .node text.sub { font-size: 9.5px; }
+.swimlane .state rect { fill: #e8eeff; stroke: var(--primary); }
+.swimlane .state.done rect { fill: #e3f5ec; stroke: var(--ok); }
+.swimlane .state text { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--text); }
+.swimlane .state-line { stroke: #9aa3b5; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }

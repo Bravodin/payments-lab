@@ -320,6 +320,9 @@ $("demo-no-key").onclick = () => burst(false);
 $("clear-log").onclick = () => { $("log").innerHTML = ""; updateToggleAllLabel(); };
 $("toggle-all").onclick = toggleAll;
 $("open-architecture").onclick = () => $("architecture").showModal();
+$("open-workflow").onclick = () => $("workflow").showModal();
+$("close-workflow").onclick = () => $("workflow").close();
+$("workflow").onclick = (event) => { if (event.target === $("workflow")) $("workflow").close(); };
 $("close-architecture").onclick = () => $("architecture").close();
 // Clique fora da janela também fecha.
 $("architecture").onclick = (event) => { if (event.target === $("architecture")) $("architecture").close(); };
