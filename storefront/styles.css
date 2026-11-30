@@ -138,3 +138,14 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .8em; backgrou
 .legend li { margin-bottom: .2rem; }
 .arch-body { grid-template-columns: 1fr; }
 .side { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .6rem; }
+
+/* Documentação e glossário (página Arquitetura) */
+.arch-docs { margin: 0 1.5rem 1.25rem; padding: .9rem 1rem; border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: 10px; background: #f6f8ff; }
+.arch-docs ul { margin: 0; padding-left: 1.1rem; font-size: .9rem; line-height: 1.5; }
+.arch-docs li { margin-bottom: .25rem; }
+abbr { text-decoration: underline dotted; cursor: help; }
+.glossary { border-top: 1px solid var(--line); padding: 1rem 1.5rem 1.5rem; background: #fafbfd; }
+.glossary dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .5rem 1.25rem; }
+.glossary dl > div { padding: .35rem 0; border-bottom: 1px dashed var(--line); }
+.glossary dt { font-weight: 700; font-size: .88rem; }
+.glossary dd { margin: .1rem 0 0; color: var(--muted); font-size: .82rem; line-height: 1.4; }

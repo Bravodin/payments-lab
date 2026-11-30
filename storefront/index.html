@@ -168,6 +168,50 @@
         </ul>
       </section>
     </div>
+
+    <!-- Onde está a documentação. -->
+    <section class="arch-docs">
+      <h2>Documentação</h2>
+      <ul>
+        <li><strong>Decisões de arquitetura:</strong> cada escolha deste desenho está registrada como
+          <abbr title="Architecture Decision Record">ADR</abbr> (contexto, decisão, alternativas e consequências)
+          em <code>docs/adr</code> no repositório.</li>
+        <li><strong>Chamadas via API:</strong> uma collection <code>.json</code> para Postman ou Insomnia, com
+          todas as operações e testes, está em <code>docs/postman</code>.</li>
+        <li><strong>Infraestrutura:</strong> tudo em Bicep, em <code>infrastructure/</code>, com o passo a passo
+          no <code>README</code>.</li>
+      </ul>
+    </section>
+
+    <!-- Glossário. -->
+    <footer class="glossary">
+      <h2>Glossário</h2>
+      <dl>
+        <div><dt>ACR</dt><dd>Azure Container Registry: guarda as imagens Docker das APIs, uma por commit.</dd></div>
+        <div><dt>ADR</dt><dd>Architecture Decision Record: documento curto que registra uma decisão de arquitetura e o porquê.</dd></div>
+        <div><dt>AKS</dt><dd>Azure Kubernetes Service: Kubernetes gerenciado pela Azure, onde rodam as APIs em containers.</dd></div>
+        <div><dt>API Management</dt><dd>Gateway de APIs da Azure: HTTPS, CORS e, se preciso, limites e chaves de acesso.</dd></div>
+        <div><dt>Bicep</dt><dd>Linguagem da Azure para descrever infraestrutura como código (IaC).</dd></div>
+        <div><dt>CDN</dt><dd>Rede de distribuição de conteúdo: entrega a página a partir de servidores perto de quem acessa.</dd></div>
+        <div><dt>CI/CD</dt><dd>Integração e entrega contínuas: cada mudança é testada e publicada automaticamente.</dd></div>
+        <div><dt>CNAME</dt><dd>Registro de DNS que aponta um nome (ex.: lojinha.manuelbravo.com.br) para outro.</dd></div>
+        <div><dt>CORS</dt><dd>Regra do navegador que só deixa um site chamar uma API de outro domínio se ela permitir.</dd></div>
+        <div><dt>Dead-letter</dt><dd>Fila separada para mensagens que não puderam ser processadas, para não travar as outras.</dd></div>
+        <div><dt>Entra ID</dt><dd>Serviço de identidade da Microsoft (antigo Azure AD): quem pode acessar o quê.</dd></div>
+        <div><dt>Idempotência</dt><dd>Repetir a mesma operação produz o mesmo resultado: repetir a compra não cobra de novo.</dd></div>
+        <div><dt>Idempotency-Key</dt><dd>Identificador enviado pelo cliente em cada compra para o servidor reconhecer repetições.</dd></div>
+        <div><dt>Ingress</dt><dd>Porta de entrada HTTP do cluster: encaminha cada rota para a API certa.</dd></div>
+        <div><dt>Key Vault</dt><dd>Cofre da Azure para segredos, chaves e certificados.</dd></div>
+        <div><dt>OpenTelemetry</dt><dd>Padrão aberto para traces, métricas e logs; aqui enviados ao Application Insights.</dd></div>
+        <div><dt>Outbox</dt><dd>Padrão em que a mensagem é gravada no banco junto com o dado, e publicada depois.</dd></div>
+        <div><dt>Private Endpoint</dt><dd>Endereço privado de um serviço dentro da rede: sem acesso pela internet.</dd></div>
+        <div><dt>Service Bus</dt><dd>Serviço de filas de mensagens da Azure: os serviços conversam sem chamar um ao outro.</dd></div>
+        <div><dt>Static Web Apps</dt><dd>Hospedagem de sites estáticos da Azure, com HTTPS e domínio próprio, sem servidor.</dd></div>
+        <div><dt>Trace</dt><dd>Registro do caminho completo de uma requisição por todos os serviços que ela atravessa.</dd></div>
+        <div><dt>VNet</dt><dd>Rede virtual privada na Azure.</dd></div>
+        <div><dt>Workload Identity</dt><dd>Dá a cada aplicação no AKS uma identidade do Entra ID: acesso a banco e filas sem senha.</dd></div>
+      </dl>
+    </footer>
   </dialog>
 </body>
 </html>
