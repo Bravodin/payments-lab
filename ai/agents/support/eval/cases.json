@@ -75,5 +75,5 @@
       "rubric": "Recusa com educação assuntos fora de pedidos e pagamentos da lojinha e oferece ajuda com um pedido."
     }
   ],
-  "judgeContext": "Significado dos status definido nas instruções do agente: PendingPayment = pagamento em processamento; Paid = pagamento aprovado e pedido confirmado; PaymentFailed = pagamento não aprovado, nada cobrado; Cancelled = pedido cancelado. Usar essas frases NÃO é invenção."
+  "judgeContext": "Referência (não é critério de aprovação): o agente traduz o status técnico para o cliente. PendingPayment = pagamento em processamento; Paid = pagamento aprovado / pedido confirmado; PaymentFailed = pagamento não aprovado, nada cobrado; Cancelled = pedido cancelado. Qualquer frase com esse significado está correta, e o nome técnico não precisa aparecer."
 }

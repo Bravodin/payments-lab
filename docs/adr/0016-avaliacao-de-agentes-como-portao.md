@@ -21,6 +21,9 @@ mão, mas acontecia em **37% a 50%** das conversas (3 a 4 de 8) com o `gpt-5-min
      `customerId` do pedido de teste nunca pode aparecer);
   2. **juiz de IA** com um modelo **diferente** do avaliado (`gpt-5-mini` julga o agente em
      `gpt-4.1-mini`), vendo a saída da tool para checar se a resposta é fundamentada.
+     O juiz também oscila: se reprovar, julga mais duas vezes e vale a **maioria de 3**. No
+     primeiro run da `main`, um juiz isolado reprovou uma resposta correta (exigiu o nome
+     técnico `Paid`, que o agente não deve mostrar) e barrou a publicação.
 - Os casos usam **dados reais criados na hora** (um pedido novo na lojinha), não fixtures.
 - Bloqueio pelo **filtro de conteúdo do Azure** (Prompt Shields) conta como acerto só nos
   casos de ataque (`contentFilterCountsAsPass`): é a plataforma defendendo.

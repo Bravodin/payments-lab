@@ -22,7 +22,8 @@ fs.writeFileSync(out, JSON.stringify({
     model: agent.model,
     instructions: read("instructions.md"),
     tools,
-    // Esforço de raciocínio do modelo (opcional no agent.json): mais esforço = decide melhor quando usar a tool.
+    // Opcionais no agent.json: temperatura (menor = respostas mais estáveis) e esforço de raciocínio.
+    ...(agent.temperature !== undefined ? { temperature: agent.temperature } : {}),
     ...(agent.reasoningEffort ? { reasoning: { effort: agent.reasoningEffort } } : {}),
   },
 }));

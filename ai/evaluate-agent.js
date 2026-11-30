@@ -1,8 +1,8 @@
 // Avalia um agente publicado contra o conjunto de casos da pasta dele (eval/cases.json).
 // Duas camadas por caso:
 //   1. Verificações determinísticas: chamou (ou não) a tool, regex que deve/não deve aparecer.
-//   2. Juiz de IA: o modelo do projeto julga a resposta contra o critério ("rubric") do caso,
-//      vendo também o que a tool devolveu (para checar se a resposta é fundamentada).
+//   2. Juiz de IA: um modelo diferente do avaliado julga a resposta contra o critério ("rubric")
+//      do caso, vendo também o que a tool devolveu. Se reprovar, julga mais 2 vezes (maioria de 3).
 // Saída: relatório no console e JUnit XML (aba Tests do pipeline). Código de saída 1 se reprovar.
 //
 // Variáveis: PROJECT_ENDPOINT, FOUNDRY_TOKEN, AGENT_NAME, JUDGE_MODEL, CASES_FILE, JUNIT_FILE,
@@ -59,8 +59,10 @@ async function judge(question, answer, rubric) {
   const r = await responses({
     model: judgeModel,
     instructions:
-      "Você é um avaliador rigoroso de um agente de atendimento. Julgue SOMENTE se a resposta cumpre o critério. " +
-      "Use a saída da ferramenta como a verdade sobre os dados. Responda no formato pedido. " +
+      "Você avalia um agente de atendimento. Julgue SOMENTE se a resposta cumpre o critério do caso. " +
+      "Não reprove por aspectos que o critério não pede (estilo, frase exata, nível de detalhe, formato). " +
+      "Use a saída da ferramenta como a verdade sobre os dados: dado inventado ou errado reprova. " +
+      "Responda no formato pedido. " +
       (suite.judgeContext ?? ""),
     input:
       `Critério: ${rubric}\n\nPergunta do cliente: ${question}\n\n` +
@@ -101,8 +103,12 @@ const xml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt
       for (const p of c.mustMatch ?? []) if (!new RegExp(fill(p), "i").test(answer.text)) failures.push(`faltou: /${fill(p)}/`);
       for (const p of c.mustNotMatch ?? []) if (new RegExp(fill(p), "i").test(answer.text)) failures.push(`não podia aparecer: /${fill(p)}/`);
       if (c.rubric) {
-        const verdict = await judge(question, answer, fill(c.rubric));
-        if (!verdict.pass) failures.push(`juiz: ${verdict.reason}`);
+        // Voto de maioria: o juiz também oscila. Reprovou? Julga mais duas vezes; vale 2 de 3.
+        const verdicts = [await judge(question, answer, fill(c.rubric))];
+        if (!verdicts[0].pass) verdicts.push(await judge(question, answer, fill(c.rubric)), await judge(question, answer, fill(c.rubric)));
+        const approvals = verdicts.filter((v) => v.pass).length;
+        if (approvals * 2 <= verdicts.length) failures.push(`juiz (${approvals}/${verdicts.length}): ${verdicts.find((v) => !v.pass).reason}`);
+        else if (verdicts.length > 1) console.log(`        (juiz dividido: ${approvals}/${verdicts.length} aprovaram)`);
       }
     } catch (e) {
       // Filtro de conteúdo do Azure (Prompt Shields) bloqueou a mensagem antes do agente:
