@@ -47,6 +47,9 @@ param sqlAutoPauseDelayMinutes int = 60
 @description('URL do ingress do AKS para o API Management (vazio = sem API Management).')
 param apiBackendUrl string = ''
 
+@description('Domínio próprio da lojinha (vazio = só o endereço do Azure).')
+param storefrontCustomDomain string = ''
+
 @description('E-mail do publicador do API Management (só avisos do serviço).')
 param apimPublisherEmail string = 'admin@example.com'
 
@@ -95,6 +98,7 @@ module workloadResources 'modules/workload.bicep' = {
     alertEmail: alertEmail
     apiBackendUrl: apiBackendUrl
     apimPublisherEmail: apimPublisherEmail
+    storefrontCustomDomain: storefrontCustomDomain
   }
 }
 

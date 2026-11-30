@@ -28,6 +28,9 @@ param alertEmail string = ''
 @description('URL do ingress (ex.: http://1.2.3.4) para o API Management. Vazio = sem API Management.')
 param apiBackendUrl string = ''
 
+@description('Domínio próprio da lojinha (vazio = só o endereço do Azure).')
+param storefrontCustomDomain string = ''
+
 @description('E-mail do publicador do API Management.')
 param apimPublisherEmail string = 'admin@example.com'
 
@@ -143,6 +146,7 @@ module edge 'edge.bicep' = {
     location: location
     backendUrl: apiBackendUrl
     publisherEmail: apimPublisherEmail
+    storefrontCustomDomain: storefrontCustomDomain
     tags: tags
   }
 }

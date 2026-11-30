@@ -127,6 +127,7 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | [0011](docs/adr/0011-testes-com-dependencias-reais.md) | Testes com dependências reais (Testcontainers) |
 | [0012](docs/adr/0012-observabilidade-com-opentelemetry.md) | Observabilidade com OpenTelemetry e Application Insights |
 | [0013](docs/adr/0013-service-bus-basic-com-acesso-so-por-identidade.md) | Service Bus Basic com acesso só por identidade |
+| [0014](docs/adr/0014-lojinha-estatica-com-api-management.md) | Lojinha estática no Static Web Apps, atrás do API Management |
 
 ## Estrutura do repositório
 
@@ -186,21 +187,47 @@ repositório separado com uma lojinha e um simulador de caos que tenta quebrar e
 
 ## Lojinha (demonstração)
 
+**https://lojinha.manuelbravo.com.br**
+
 Site estático em HTML e JavaScript (`storefront/`), publicado no **Azure Static Web Apps**
-(Free, sem VM). Ele é um cliente externo: só conhece o contrato HTTP das APIs.
+(Free, sem VM). É um **cliente externo**: só conhece o contrato HTTP das APIs, sem nenhuma
+referência ao código delas. Decisão registrada no [ADR 0014](docs/adr/0014-lojinha-estatica-com-api-management.md).
 
-- Vitrine, carrinho e **Comprar**, acompanhando o pedido ao vivo (`PendingPayment` → `Paid`).
-- **Duplo clique:** 5 envios simultâneos com a mesma `Idempotency-Key` → 1 pedido.
-- **Sem idempotência:** 5 envios com chaves diferentes → 5 pedidos (o que aconteceria sem ela).
-- Painel com todas as chamadas HTTP.
-- Com o cluster desligado, mostra "Ambiente da lojinha de pagamentos desligado".
+### O que ela faz
 
-A lojinha chama as APIs pelo **Azure API Management** (Consumption): ele dá **HTTPS** (a lojinha
-em https não pode chamar uma API em http) e **CORS** liberado só para a origem da lojinha.
+| Recurso | O que mostra |
+|---|---|
+| Vitrine, carrinho e **Comprar** | o pedido nasce `PendingPayment` e passa a `Paid` ao vivo (Sales → Service Bus → Payments → Sales) |
+| **Duplo clique** | 5 envios simultâneos com a **mesma** `Idempotency-Key` → 1 pedido (as outras respostas devolvem o mesmo) |
+| **Sem idempotência** | 5 envios com chaves **diferentes** → 5 pedidos: o cliente seria cobrado 5 vezes |
+| Painel **Chamadas HTTP** | cada chamada (hora, rota, status, ms); clique para ver Idempotency-Key, pedido, request e response. Botões *Expandir/Colapsar tudo* e *Limpar* |
+| **Arquitetura** | as camadas que uma compra atravessa: navegador → Cloudflare → Static Web Apps → API Management → AKS → Service Bus → SQL |
+| Ambiente desligado | sem resposta da API em 8 s, mostra "Ambiente da lojinha de pagamentos desligado" |
+
+### Como ela se conecta
+
+```
+navegador ─► Cloudflare (DNS) ─► Static Web Apps (página)
+navegador ─► API Management (HTTPS + CORS) ─► ingress do AKS ─► Sales / Payments
+```
+
+A página em https não pode chamar uma API em http (o navegador bloqueia), por isso as
+chamadas passam pelo **API Management**, que dá HTTPS e libera o CORS só para a lojinha.
+
+### Como publicar
+
+Pré-requisitos: `az` logado e Node.js (para o `npx`).
 
 ```bash
-deploy/storefront/publish.sh dev   # lê do Azure o endereço da API e o token de deploy na hora
+deploy/storefront/publish.sh dev
 ```
+
+O script lê do Azure, na hora, o endereço da API e o token de deploy (nada fica guardado),
+gera o `config.js` só na cópia publicada e publica no Static Web App. Não há etapa de build:
+para mudar a lojinha, edite `storefront/` e publique de novo.
+
+Para testar, abra o endereço com o ambiente ligado. Com o cluster desligado, a lojinha mostra
+a página de ambiente desligado (o resto continua no ar, sem custo).
 
 ## Testar na nuvem (Postman / Insomnia)
 

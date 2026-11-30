@@ -80,30 +80,124 @@ async function call(method, path, { body, key } = {}) {
 
   let status = 0;
   let data = null;
+  let responseText = "";
   try {
     const response = await fetch(`${API}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
     status = response.status;
-    const text = await response.text();
-    data = text ? JSON.parse(text) : null;
+    responseText = await response.text();
+    data = responseText ? JSON.parse(responseText) : null;
   } catch (error) {
     data = { detail: `Falha de rede: ${error.message}` };
+    responseText = data.detail;
   }
 
-  log({ method, path, key, status, orderId: data?.id, ms: Math.round(performance.now() - started) });
+  log({ method, path, key, status, orderId: data?.id, ms: Math.round(performance.now() - started), request: body, response: responseText });
   return { status, data };
 }
 
-function log({ method, path, key, status, orderId, ms }) {
+// JSON legível; se não for JSON, devolve o texto como veio.
+function pretty(value) {
+  if (value === undefined || value === null || value === "") return "—";
+  try {
+    return JSON.stringify(typeof value === "string" ? JSON.parse(value) : value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+// Linha principal (Hora, Chamada, Status, ms) + sub-linha de detalhe que abre no clique.
+// Conteúdo vindo da API entra só como texto (textContent), nunca como HTML.
+function log({ method, path, key, status, orderId, ms, request, response }) {
+  const cell = (text, className) => {
+    const td = document.createElement("td");
+    td.textContent = text;
+    if (className) td.className = className;
+    return td;
+  };
+
   const row = document.createElement("tr");
-  const time = new Date().toLocaleTimeString("pt-BR");
-  row.innerHTML = `
-    <td>${time}</td>
-    <td class="mono">${method} ${path}</td>
-    <td class="mono">${key ? key.slice(0, 13) + "…" : "—"}</td>
-    <td class="s${String(status)[0]}">${status || "erro"}</td>
-    <td class="mono">${orderId ? orderId.slice(0, 8) + "…" : ""}</td>
-    <td>${ms}</td>`;
+  row.className = "entry";
+  row.title = "Clique para ver os detalhes";
+  row.append(
+    cell(`▸ ${new Date().toLocaleTimeString("pt-BR")}`, "time"),
+    cell(`${method} ${path}`, "mono call"),
+    cell(status ? String(status) : "erro", `s${String(status)[0]}`),
+    cell(String(ms)));
+
+  const detail = document.createElement("tr");
+  detail.className = "detail";
+  detail.hidden = true;
+  const td = document.createElement("td");
+  td.colSpan = 4;
+
+  const field = (label, value) => {
+    const box = document.createElement("div");
+    box.className = "field";
+    const title = document.createElement("div");
+    title.className = "label";
+    title.textContent = label;
+    const content = document.createElement("div");
+    content.className = "mono value";
+    content.textContent = value || "—";
+    box.append(title, content);
+    return box;
+  };
+
+  const block = (label, value) => {
+    const box = document.createElement("div");
+    box.className = "payload";
+    const title = document.createElement("div");
+    title.className = "label";
+    title.textContent = label;
+    const pre = document.createElement("pre");
+    pre.textContent = pretty(value);
+    box.append(title, pre);
+    return box;
+  };
+
+  const ids = document.createElement("div");
+  ids.className = "ids";
+  ids.append(field("Idempotency-Key", key), field("Pedido", orderId));
+
+  const payloads = document.createElement("div");
+  payloads.className = "payloads";
+  payloads.append(block("Request", request), block(`Response (${status || "erro"})`, response));
+
+  td.append(ids, payloads);
+  detail.appendChild(td);
+
+  row.onclick = () => setDetailOpen(row, detail.hidden);
+
+  $("log").prepend(detail);
   $("log").prepend(row);
+  updateToggleAllLabel();
+}
+
+// Abre/fecha a sub-linha de detalhe de uma linha (a seta acompanha).
+function setDetailOpen(row, open) {
+  const detail = row.nextElementSibling;
+  detail.hidden = !open;
+  row.firstChild.textContent = row.firstChild.textContent.replace(/^[▸▾]/, open ? "▾" : "▸");
+  updateToggleAllLabel();
+}
+
+function logRows() {
+  return [...$("log").querySelectorAll("tr.entry")];
+}
+
+// "Expandir tudo" enquanto houver alguma linha fechada; senão, "Colapsar tudo".
+function updateToggleAllLabel() {
+  const rows = logRows();
+  const anyClosed = rows.some((row) => row.nextElementSibling.hidden);
+  $("toggle-all").textContent = rows.length && !anyClosed ? "Colapsar tudo" : "Expandir tudo";
+  $("toggle-all").disabled = rows.length === 0;
+  $("clear-log").disabled = rows.length === 0;
+}
+
+function toggleAll() {
+  const rows = logRows();
+  const open = rows.some((row) => row.nextElementSibling.hidden);
+  rows.forEach((row) => setDetailOpen(row, open));
 }
 
 function showResult(html, bad = false) {
@@ -223,8 +317,14 @@ $("retry").onclick = checkApi;
 $("buy").onclick = buy;
 $("demo-double").onclick = () => burst(true);
 $("demo-no-key").onclick = () => burst(false);
-$("clear-log").onclick = () => { $("log").innerHTML = ""; };
+$("clear-log").onclick = () => { $("log").innerHTML = ""; updateToggleAllLabel(); };
+$("toggle-all").onclick = toggleAll;
+$("open-architecture").onclick = () => $("architecture").showModal();
+$("close-architecture").onclick = () => $("architecture").close();
+// Clique fora da janela também fecha.
+$("architecture").onclick = (event) => { if (event.target === $("architecture")) $("architecture").close(); };
 
 renderProducts();
 renderCart();
+updateToggleAllLabel();
 checkApi();

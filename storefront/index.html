@@ -11,7 +11,10 @@
 <body>
   <header class="topbar">
     <div class="brand">🛒 Lojinha <span>Payments Lab</span></div>
-    <div class="api" id="api-status" title="API">verificando API…</div>
+    <div class="top-actions">
+      <button id="open-architecture" class="btn small">Arquitetura</button>
+      <div class="api" id="api-status" title="API">verificando API…</div>
+    </div>
   </header>
 
   <!-- Mostrada quando a API não responde (ex.: cluster desligado para economizar). -->
@@ -49,9 +52,16 @@
   </main>
 
   <section class="log" id="log-section">
-    <h2>Chamadas HTTP <button id="clear-log" class="link">limpar</button></h2>
+    <h2>Chamadas HTTP <span class="hint">(clique numa linha para ver chave, pedido, request e response)</span></h2>
+    <div class="log-actions">
+      <button id="toggle-all" class="btn small">Expandir tudo</button>
+      <button id="clear-log" class="btn small">Limpar</button>
+    </div>
     <table>
-      <thead><tr><th>Hora</th><th>Chamada</th><th>Idempotency-Key</th><th>Status</th><th>Pedido</th><th>ms</th></tr></thead>
+      <colgroup>
+        <col class="c-time"><col class="c-call"><col class="c-status"><col class="c-ms">
+      </colgroup>
+      <thead><tr><th>Hora</th><th>Chamada</th><th>Status</th><th>ms</th></tr></thead>
       <tbody id="log"></tbody>
     </table>
   </section>
@@ -59,5 +69,44 @@
   <footer>
     Sales e Payments no AKS · Service Bus · Azure SQL · API Management · Application Insights
   </footer>
+
+  <!-- Arquitetura: as camadas por onde passa uma compra. -->
+  <dialog id="architecture" class="architecture">
+    <header class="arch-header">
+      <h1>Arquitetura</h1>
+      <button id="close-architecture" class="btn small">Fechar</button>
+    </header>
+
+    <div class="arch-body">
+      <section>
+        <h2>Caminho de uma compra</h2>
+        <ol class="flow">
+          <li><strong>Navegador</strong><span>Lojinha em HTML + JavaScript. Gera a <code>Idempotency-Key</code> de cada compra.</span></li>
+          <li><strong>Cloudflare (DNS)</strong><span><code>lojinha.manuelbravo.com.br</code> → CNAME para o Static Web App.</span></li>
+          <li><strong>Azure Static Web Apps</strong><span>Entrega a página por CDN global, com HTTPS e certificado gerenciado. Sem VM.</span></li>
+          <li><strong>Azure API Management</strong><span>Gateway HTTPS (<code>*.azure-api.net</code>). CORS só para a lojinha. Paga por chamada.</span></li>
+          <li><strong>Azure Load Balancer + Ingress NGINX</strong><span>IP público do AKS. <code>/orders</code> → Sales, <code>/payments</code> → Payments.</span></li>
+          <li><strong>Sales.Api (AKS)</strong><span>Cria o pedido e grava o pedido de pagamento no <em>outbox</em>, na mesma transação.</span></li>
+          <li><strong>Azure Service Bus</strong><span>Fila <code>payment-requests</code>. Entrega pelo menos uma vez; mensagem ruim vai para a dead-letter.</span></li>
+          <li><strong>Payments.Api (AKS)</strong><span>Cobra uma vez só (chave <code>order-&lt;id&gt;</code>), grava o resultado no outbox.</span></li>
+          <li><strong>Azure Service Bus</strong><span>Fila <code>payment-results</code>.</span></li>
+          <li><strong>Sales.Api (AKS)</strong><span>Atualiza o pedido para <code>Paid</code>. O navegador consulta e mostra.</span></li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>Por trás</h2>
+        <ul class="side">
+          <li><strong>Azure SQL</strong><span>Bancos <code>Sales</code> e <code>Payments</code> separados. Só pela rede privada (private endpoint).</span></li>
+          <li><strong>Azure Key Vault</strong><span>Segredos de terceiros (chave do provedor). Só pela rede privada.</span></li>
+          <li><strong>Microsoft Entra + Workload Identity</strong><span>Cada carga tem identidade própria. Nenhuma senha no código, no cluster ou no pipeline.</span></li>
+          <li><strong>AKS</strong><span>2 nós Azure Linux 3.0, 2 réplicas por API, migrations por Job antes de cada deploy.</span></li>
+          <li><strong>Application Insights</strong><span>OpenTelemetry: uma compra = um trace, atravessando as filas.</span></li>
+          <li><strong>Azure DevOps</strong><span>Repos + Pipelines: testes, imagens no Container Registry, deploy dev → qa → prod.</span></li>
+          <li><strong>Bicep</strong><span>Toda a infraestrutura como código; ambiente sobe e desce por pipeline.</span></li>
+        </ul>
+      </section>
+    </div>
+  </dialog>
 </body>
 </html>

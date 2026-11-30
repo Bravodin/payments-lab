@@ -20,3 +20,4 @@ param alertEmail = readEnvironmentVariable('ALERT_EMAIL', '')
 // Borda: URL do ingress do AKS (o API Management dá HTTPS e CORS na frente dela).
 param apiBackendUrl = readEnvironmentVariable('API_BACKEND_URL', '')
 param apimPublisherEmail = readEnvironmentVariable('APIM_PUBLISHER_EMAIL', 'admin@example.com')
+param storefrontCustomDomain = readEnvironmentVariable('STOREFRONT_DOMAIN', '')

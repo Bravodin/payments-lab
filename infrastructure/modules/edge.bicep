@@ -12,12 +12,16 @@ param location string
 @description('URL do ingress do AKS (ex.: http://1.2.3.4). Vazio = cria só a lojinha.')
 param backendUrl string
 
+@description('Domínio próprio da lojinha (ex.: lojinha.exemplo.com.br). Vazio = só o endereço do Azure.')
+param storefrontCustomDomain string = ''
+
 @description('E-mail do publicador do API Management (obrigatório pelo Azure; só recebe avisos do serviço).')
 param publisherEmail string
 
 param tags object
 
 var suffix = take(uniqueString(resourceGroup().id), 6)
+var customDomainOrigin = empty(storefrontCustomDomain) ? '' : '<origin>https://${storefrontCustomDomain}</origin>'
 
 resource storefront 'Microsoft.Web/staticSites@2023-12-01' = {
   name: 'swa-${namePrefix}-storefront'
@@ -84,7 +88,7 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2023-05-01-pre
   properties: {
     format: 'rawxml'
     // CORS só para a lojinha; Idempotency-Key precisa estar liberado no preflight.
-    value: '<policies><inbound><base /><cors allow-credentials="false"><allowed-origins><origin>https://${storefront.properties.defaultHostname}</origin></allowed-origins><allowed-methods><method>GET</method><method>POST</method></allowed-methods><allowed-headers><header>Content-Type</header><header>Idempotency-Key</header></allowed-headers><expose-headers><header>Location</header></expose-headers></cors></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+    value: '<policies><inbound><base /><cors allow-credentials="false"><allowed-origins><origin>https://${storefront.properties.defaultHostname}</origin>${customDomainOrigin}</allowed-origins><allowed-methods><method>GET</method><method>POST</method></allowed-methods><allowed-headers><header>Content-Type</header><header>Idempotency-Key</header></allowed-headers><expose-headers><header>Location</header></expose-headers></cors></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
   }
   dependsOn: [
     apiOperations

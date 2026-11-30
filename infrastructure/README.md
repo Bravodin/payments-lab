@@ -200,3 +200,19 @@ como variável do pipeline de infraestrutura). O e-mail não fica no repositóri
 $env:ALERT_EMAIL = "<seu-email>"
 az deployment sub create --location brazilsouth --parameters infrastructure/environments/dev.bicepparam
 ```
+
+## Borda: lojinha e API Management
+
+| Recurso | Detalhe |
+|---|---|
+| Static Web App `swa-payments-<amb>-storefront` | lojinha (Free, sem VM), em `eastus2` (servida por CDN global) |
+| Domínio próprio | `lojinha.manuelbravo.com.br`: CNAME no DNS do domínio + `az staticwebapp hostname set` (certificado HTTPS gerenciado) |
+| API Management `apim-payments-<amb>-<sufixo>` | Consumption; HTTPS na frente do ingress (`/api/orders`, `/api/payments`), CORS só para as origens da lojinha |
+
+Variáveis do deploy (localmente ou no pipeline de infraestrutura):
+
+| Variável | Uso |
+|---|---|
+| `API_BACKEND_URL` | URL do ingress do AKS (ex.: `http://74.163.162.60`). Vazia = sem API Management |
+| `STOREFRONT_DOMAIN` | domínio próprio da lojinha, liberado no CORS (ex.: `lojinha.manuelbravo.com.br`) |
+| `APIM_PUBLISHER_EMAIL` | e-mail de avisos do API Management (padrão `admin@example.com`) |
