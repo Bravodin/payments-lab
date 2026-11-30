@@ -39,6 +39,9 @@ spec:
           env:
             - name: ASPNETCORE_ENVIRONMENT
               value: Production
+            # Segredos (ex.: chave do provedor) vêm do Key Vault, com a mesma identidade.
+            - name: KeyVault__Uri
+              value: "${KEY_VAULT_URI}"
             # Login pelo Entra com o token do Workload Identity: sem senha.
             - name: ConnectionStrings__Payments
               value: "Server=tcp:${SQL_SERVER},1433;Database=${SQL_DATABASE};Authentication=Active Directory Default;Encrypt=True;Connect Timeout=30"

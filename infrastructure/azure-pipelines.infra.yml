@@ -115,3 +115,11 @@ stages:
                           else
                             echo "Resource group $(resourceGroup) não existe. Nada a fazer."
                           fi
+
+                          # Key Vault apagado fica na "lixeira" (soft delete) e bloquearia
+                          # o próximo deploy com o mesmo nome. Remove de vez os deste ambiente.
+                          for vault in $(az keyvault list-deleted --resource-type vault \
+                              --query "[?properties.tags.workload=='payments' && properties.tags.environment=='${{ parameters.environment }}'].name" -o tsv); do
+                            az keyvault purge --name "$vault"
+                            echo "Key Vault $vault removido da lixeira."
+                          done

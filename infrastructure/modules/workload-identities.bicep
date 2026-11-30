@@ -48,4 +48,5 @@ resource migratorIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023
 
 output apiIdentityName string = apiIdentity.name
 output apiClientId string = apiIdentity.properties.clientId
+output apiPrincipalId string = apiIdentity.properties.principalId
 output migratorClientId string = migratorIdentity.properties.clientId

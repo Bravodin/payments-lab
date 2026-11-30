@@ -87,6 +87,20 @@ module identities 'workload-identities.bicep' = {
   }
 }
 
+
+module keyVault 'keyvault.bicep' = {
+  name: 'keyvault'
+  params: {
+    location: location
+    workload: workload
+    environment: environment
+    privateEndpointsSubnetId: network.outputs.privateEndpointsSubnetId
+    vnetId: network.outputs.vnetId
+    apiPrincipalId: identities.outputs.apiPrincipalId
+    tags: tags
+  }
+}
+
 output vnetName string = network.outputs.vnetName
 output sqlServerFqdn string = sql.outputs.serverFqdn
 output sqlDatabaseName string = sql.outputs.databaseName
@@ -94,3 +108,5 @@ output aksName string = aks.outputs.name
 output apiIdentityName string = identities.outputs.apiIdentityName
 output apiClientId string = identities.outputs.apiClientId
 output migratorClientId string = identities.outputs.migratorClientId
+output keyVaultName string = keyVault.outputs.name
+output keyVaultUri string = keyVault.outputs.uri

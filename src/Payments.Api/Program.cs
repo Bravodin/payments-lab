@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Azure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Payments.Api.Features.Payments;
 using Payments.Api.Features.Payments.Persistence;
@@ -7,16 +8,29 @@ using Payments.Api.Health;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Segredos do Key Vault viram configuração: PaymentProvider--ApiKey -> PaymentProvider:ApiKey.
+// Só quando KeyVault:Uri está configurado (no AKS); a identidade é a do Workload Identity.
+// Se o cofre estiver inacessível, a API não sobe: o rollout falha e a versão anterior fica.
+var keyVaultUri = builder.Configuration["KeyVault:Uri"];
+if (!string.IsNullOrWhiteSpace(keyVaultUri))
+{
+    builder.Configuration.AddAzureKeyVault(new Uri(keyVaultUri), new DefaultAzureCredential());
+}
+
 builder.Services.AddOpenApi();
 
 // Status como texto no JSON ("Paid"), e não como número.
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// Com connection string: SQL Server (local no Docker, Azure SQL na nuvem).
-// Sem ela: armazenamento em memória, usado nos testes que não precisam de banco.
 var healthChecks = builder.Services.AddHealthChecks();
 
+builder.Services.AddOptions<PaymentProviderOptions>()
+    .Bind(builder.Configuration.GetSection(PaymentProviderOptions.SectionName));
+healthChecks.AddCheck<PaymentProviderConfigHealthCheck>("payment-provider-config", tags: [HealthEndpoints.ReadyTag]);
+
+// Com connection string: SQL Server (local no Docker, Azure SQL na nuvem).
+// Sem ela: armazenamento em memória, usado nos testes que não precisam de banco.
 var connectionString = builder.Configuration.GetConnectionString("Payments");
 if (connectionString is not null)
 {

@@ -159,3 +159,26 @@ Os 2 nós custam ~R$ 30/dia. Sem uso, desligue o cluster (para de cobrar as VMs)
 az aks stop  -g rg-payments-dev -n aks-payments-dev
 az aks start -g rg-payments-dev -n aks-payments-dev
 ```
+
+## Key Vault (work item 47)
+
+Cada ambiente tem um cofre `kvpayments<amb><sufixo>`:
+
+| Item | Detalhe |
+|---|---|
+| Acesso | **público desligado**: só pelo private endpoint na `snet-private-endpoints` (DNS `privatelink.vaultcore.azure.net`) |
+| Permissões | Azure RBAC; a identidade da API tem **Key Vault Secrets User** (só lê segredos) |
+| Segredo | `PaymentProvider--ApiKey` → configuração `PaymentProvider:ApiKey` na API |
+| Na API | `KeyVault__Uri` no Deployment; a API lê o cofre na partida com o Workload Identity (sem credencial nova). Cofre inacessível = a API não sobe e o rollout faz rollback |
+| Localmente | não há cofre: `dotnet user-secrets set "PaymentProvider:ApiKey" "<valor>" --project src/Payments.Api` |
+
+O segredo é criado pelo próprio Bicep (via Azure Resource Manager, que funciona mesmo com o
+acesso público desligado) com um **valor de demonstração gerado a cada deploy**. Com um
+provedor real, a chave seria gravada por quem a possui, de dentro da rede, e o Bicep deixaria
+de criá-la.
+
+Para conferir se a API carregou a chave (sem expor o valor): `GET /health/ready` responde
+`Healthy`; sem a chave, `Degraded`.
+
+Soft delete: um cofre apagado fica 7 dias na "lixeira" e impediria recriar outro com o mesmo
+nome. O `destroy` do pipeline de infraestrutura remove da lixeira os cofres do ambiente.

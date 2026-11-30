@@ -1,0 +1,3 @@
+# Scripts executados em Linux (containers, agentes do pipeline) precisam de LF:
+# com CRLF, o shell falha ("set: Illegal option -"). Vale mesmo com core.autocrlf=true.
+*.sh   text eol=lf

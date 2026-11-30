@@ -45,10 +45,11 @@ ACR_LOGIN_SERVER="$(az_value acr list -g "$SHARED_RESOURCE_GROUP" --query '[0].l
 SQL_SERVER="$(az_value sql server list -g "$RESOURCE_GROUP" --query '[0].fullyQualifiedDomainName')"
 API_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$API_DB_USER" --query clientId)"
 MIGRATOR_CLIENT_ID="$(az_value identity show -g "$SHARED_RESOURCE_GROUP" -n "id-${WORKLOAD}-sql-migrator-${ENVIRONMENT}" --query clientId)"
-export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID MIGRATOR_CLIENT_ID
+KEY_VAULT_URI="$(az_value keyvault list -g "$RESOURCE_GROUP" --query "[0].properties.vaultUri")"
+export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID MIGRATOR_CLIENT_ID KEY_VAULT_URI
 
 # Só estas variáveis são substituídas nos manifests.
-VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${MIGRATOR_CLIENT_ID}'
+VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI}'
 render() { envsubst "$VARS" < "$SCRIPT_DIR/k8s/$1"; }
 
 log "Credenciais do cluster ${AKS_NAME}"

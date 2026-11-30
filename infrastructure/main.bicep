@@ -94,3 +94,5 @@ output aksName string = workloadResources.outputs.aksName
 output apiIdentityName string = workloadResources.outputs.apiIdentityName
 output apiClientId string = workloadResources.outputs.apiClientId
 output migratorClientId string = workloadResources.outputs.migratorClientId
+output keyVaultName string = workloadResources.outputs.keyVaultName
+output keyVaultUri string = workloadResources.outputs.keyVaultUri
