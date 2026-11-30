@@ -21,3 +21,6 @@ param alertEmail = readEnvironmentVariable('ALERT_EMAIL', '')
 param apiBackendUrl = readEnvironmentVariable('API_BACKEND_URL', '')
 param apimPublisherEmail = readEnvironmentVariable('APIM_PUBLISHER_EMAIL', 'admin@example.com')
 param storefrontCustomDomain = readEnvironmentVariable('STOREFRONT_DOMAIN', '')
+
+// Fábrica de agentes (Microsoft Foundry): só em dev por enquanto.
+param deployAi = true

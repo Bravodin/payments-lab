@@ -216,3 +216,25 @@ Variáveis do deploy (localmente ou no pipeline de infraestrutura):
 | `API_BACKEND_URL` | URL do ingress do AKS (ex.: `http://74.163.162.60`). Vazia = sem API Management |
 | `STOREFRONT_DOMAIN` | domínio próprio da lojinha, liberado no CORS (ex.: `lojinha.manuelbravo.com.br`) |
 | `APIM_PUBLISHER_EMAIL` | e-mail de avisos do API Management (padrão `admin@example.com`) |
+
+## Fábrica de agentes: Microsoft Foundry (work item 52)
+
+Com `deployAi = true` (só em dev), o `main.bicep` cria o resource group `rg-payments-ai-dev` com o módulo `modules/foundry.bicep`:
+
+| Recurso | Detalhe |
+|---|---|
+| Foundry (`Microsoft.CognitiveServices/accounts`, kind `AIServices`) | Brazil South; **sem chave** (`disableLocalAuth`): acesso só por Microsoft Entra ID |
+| Projeto `proj-payments-dev-agents` | onde nascem os agentes (suporte, operações) |
+| Modelo `gpt-5-mini` (GlobalStandard, 50K tokens/min) | a assinatura tem cota zero para o `gpt-5.4-mini`; trocar é só mudar `modelName`/`modelVersion` |
+| Papel **Foundry User** para o grupo de administradores | cria e executa agentes sem administrar o recurso |
+
+Custo parado: zero (paga só por token usado). Resource group separado: dá para apagar a fábrica sem tocar nas APIs.
+
+Teste rápido com o seu login do Entra (sem chave):
+
+```bash
+TOKEN=$(az account get-access-token --resource https://cognitiveservices.azure.com --query accessToken -o tsv)
+curl -s https://<conta>.openai.azure.com/openai/v1/chat/completions \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"model":"gpt-5-mini","messages":[{"role":"user","content":"Responda apenas: Foundry ok"}]}'
+```

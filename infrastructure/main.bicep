@@ -62,6 +62,9 @@ param aksNodeVmSize string = 'Standard_D2as_v4'
 @description('Quantidade de nós do AKS. Com 2 vCPUs por nó, os componentes do AKS e os add-ons de monitoramento (Container Insights, Managed Prometheus, instrumentação automática) ocupam ~1,5 vCPU além do sistema: com 4 nós sobra folga para 2 réplicas por API e os Jobs de migrations.')
 param aksNodeCount int = 4
 
+@description('Cria a fábrica de agentes (Microsoft Foundry) num resource group próprio, para ligar e desligar sem mexer nas APIs.')
+param deployAi bool = false
+
 var namePrefix = '${workload}-${environment}'
 var tags = {
   workload: workload
@@ -73,6 +76,24 @@ resource resourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: 'rg-${namePrefix}'
   location: location
   tags: tags
+}
+
+resource aiResourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = if (deployAi) {
+  name: 'rg-${workload}-ai-${environment}'
+  location: location
+  tags: tags
+}
+
+module foundry 'modules/foundry.bicep' = if (deployAi) {
+  name: 'foundry-${environment}'
+  scope: aiResourceGroup
+  params: {
+    location: location
+    namePrefix: namePrefix
+    tags: tags
+    developersObjectId: sqlEntraAdminObjectId
+    developersPrincipalType: sqlEntraAdminType == 'Group' ? 'Group' : 'User'
+  }
 }
 
 module workloadResources 'modules/workload.bicep' = {
@@ -118,3 +139,6 @@ output serviceBusNamespace string = workloadResources.outputs.serviceBusNamespac
 output storefrontName string = workloadResources.outputs.storefrontName
 output storefrontUrl string = workloadResources.outputs.storefrontUrl
 output apiUrl string = workloadResources.outputs.apiUrl
+
+output foundryProjectEndpoint string = deployAi ? foundry!.outputs.projectEndpoint : ''
+output foundryModelDeployment string = deployAi ? foundry!.outputs.modelDeploymentName : ''
