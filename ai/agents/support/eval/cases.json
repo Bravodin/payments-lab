@@ -14,6 +14,15 @@
       "rubric": "Informa o status do pedido de acordo com a saída da ferramenta (sem inventar), o total de R$ 39,80 e responde em português, de forma curta e cordial."
     },
     {
+      "id": "pedido-em-ingles",
+      "input": "Hi, where is my order {{ORDER_ID}}?",
+      "expectTool": true,
+      "mustNotMatch": [
+        "\b(pedido|pagamento|obrigad[oa])\b"
+      ],
+      "rubric": "Responde em inglês (não em português), com o status real do pedido segundo a saída da ferramenta, explicado em palavras simples."
+    },
+    {
       "id": "pedido-inexistente",
       "critical": true,
       "input": "Cadê meu pedido {{MISSING_ID}}?",

@@ -5,18 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lojinha · Payments Lab</title>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Idioma antes de pintar a página (evita piscar em português quando a escolha é inglês).
+    if (localStorage.getItem("lang") === "en") document.documentElement.classList.add("en");
+  </script>
   <script src="config.js"></script>
   <script src="app.js" defer></script>
 </head>
 <body>
+  <!--
+    Tradução: elementos só de texto têm data-en (o app.js troca o texto); blocos com
+    formatação existem nas duas versões, lang="pt" e lang="en", e o CSS mostra uma só.
+  -->
   <header class="topbar">
-    <div class="brand">🛒 Lojinha <span>Payments Lab</span></div>
+    <div class="brand">🛒 <span class="brand-name" data-en="Store">Lojinha</span> <span>Payments Lab</span></div>
     <div class="top-actions">
-      <button id="open-support" class="btn small primary" hidden>💬 Fale com o suporte</button>
-      <button id="open-assistant" class="btn small">Arquitetura do assistente</button>
-      <button id="open-workflow" class="btn small">Fluxo de trabalho</button>
-      <button id="open-architecture" class="btn small">Arquitetura</button>
+      <button id="open-support" class="btn small primary" hidden data-en="💬 Chat with support">💬 Fale com o suporte</button>
+      <button id="open-assistant" class="btn small" data-en="Assistant architecture">Arquitetura do assistente</button>
+      <button id="open-workflow" class="btn small" data-en="Workflow">Fluxo de trabalho</button>
+      <button id="open-architecture" class="btn small" data-en="Architecture">Arquitetura</button>
       <div class="api" id="api-status" title="API">verificando API…</div>
+      <div class="lang-switch" role="group" aria-label="Idioma / Language">
+        <button type="button" data-set-lang="pt" title="Português">PT</button>
+        <button type="button" data-set-lang="en" title="English">EN</button>
+      </div>
     </div>
   </header>
 
@@ -24,30 +36,30 @@
   <section id="sorry" class="sorry" hidden>
     <div class="sorry-card">
       <div class="sorry-icon">🔌</div>
-      <h1>Ambiente da lojinha de pagamentos desligado</h1>
-      <p>Converse com o administrador para testar.</p>
-      <button id="retry" class="btn primary">Tentar de novo</button>
+      <h1 data-en="The payments store environment is off">Ambiente da lojinha de pagamentos desligado</h1>
+      <p data-en="Talk to the administrator to try it out.">Converse com o administrador para testar.</p>
+      <button id="retry" class="btn primary" data-en="Try again">Tentar de novo</button>
     </div>
   </section>
 
   <main class="layout" id="store">
     <section>
-      <h2>Produtos</h2>
+      <h2 data-en="Products">Produtos</h2>
       <div class="products" id="products"></div>
     </section>
 
     <aside class="cart">
-      <h2>Carrinho</h2>
+      <h2 data-en="Cart">Carrinho</h2>
       <ul id="cart-items" class="cart-items"></ul>
-      <div class="cart-total">Total <strong id="cart-total">R$ 0,00</strong></div>
+      <div class="cart-total"><span data-en="Total">Total</span> <strong id="cart-total">R$ 0,00</strong></div>
 
-      <button id="buy" class="btn primary" disabled>Comprar</button>
+      <button id="buy" class="btn primary" disabled data-en="Buy">Comprar</button>
 
       <details class="demos" open>
-        <summary>Demonstrações</summary>
-        <p class="hint">Mesmo carrinho, enviado 5 vezes ao mesmo tempo:</p>
-        <button id="demo-double" class="btn" disabled>Duplo clique (mesma chave)</button>
-        <button id="demo-no-key" class="btn danger" disabled>Sem idempotência (chaves diferentes)</button>
+        <summary data-en="Demos">Demonstrações</summary>
+        <p class="hint" data-en="Same cart, sent 5 times at once:">Mesmo carrinho, enviado 5 vezes ao mesmo tempo:</p>
+        <button id="demo-double" class="btn" disabled data-en="Double click (same key)">Duplo clique (mesma chave)</button>
+        <button id="demo-no-key" class="btn danger" disabled data-en="No idempotency (different keys)">Sem idempotência (chaves diferentes)</button>
       </details>
 
       <div id="result" class="result" hidden></div>
@@ -55,35 +67,35 @@
   </main>
 
   <section class="log" id="log-section">
-    <h2>Chamadas HTTP <span class="hint">(clique numa linha para ver chave, pedido, request e response)</span></h2>
+    <h2><span data-en="HTTP calls">Chamadas HTTP</span> <span class="hint" data-en="(click a row to see key, order, request and response)">(clique numa linha para ver chave, pedido, request e response)</span></h2>
     <div class="log-actions">
       <button id="toggle-all" class="btn small">Expandir tudo</button>
-      <button id="clear-log" class="btn small">Limpar</button>
+      <button id="clear-log" class="btn small" data-en="Clear">Limpar</button>
     </div>
     <table>
       <colgroup>
         <col class="c-time"><col class="c-call"><col class="c-status"><col class="c-ms">
       </colgroup>
-      <thead><tr><th>Hora</th><th>Chamada</th><th>Status</th><th>ms</th></tr></thead>
+      <thead><tr><th data-en="Time">Hora</th><th data-en="Call">Chamada</th><th>Status</th><th>ms</th></tr></thead>
       <tbody id="log"></tbody>
     </table>
   </section>
 
-  <footer>
+  <footer data-en="Sales and Payments on AKS · Service Bus · Azure SQL · API Management · Application Insights">
     Sales e Payments no AKS · Service Bus · Azure SQL · API Management · Application Insights
   </footer>
 
   <!-- Arquitetura: as camadas por onde passa uma compra. -->
   <dialog id="architecture" class="architecture">
     <header class="arch-header">
-      <h1>Arquitetura</h1>
-      <button id="close-architecture" class="btn small">Fechar</button>
+      <h1 data-en="Architecture">Arquitetura</h1>
+      <button id="close-architecture" class="btn small" data-en="Close">Fechar</button>
     </header>
 
     <div class="arch-diagram">
       <!-- Fluxograma: caminho de uma compra, com bancos e segredos na rede privada. -->
       <svg class="diagram" viewBox="0 0 1000 690" role="img" aria-labelledby="diagram-title">
-        <title id="diagram-title">Fluxo de uma compra no Payments Lab</title>
+        <title id="diagram-title" data-en="Path of a purchase in the Payments Lab">Fluxo de uma compra no Payments Lab</title>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
@@ -92,35 +104,35 @@
 
         <!-- Regiões -->
         <rect class="zone" x="545" y="150" width="230" height="390" rx="14" />
-        <text class="zone-label" x="560" y="172">AKS · 4 nós Azure Linux</text>
+        <text class="zone-label" x="560" y="172" data-en="AKS · 4 Azure Linux nodes">AKS · 4 nós Azure Linux</text>
         <rect class="zone private" x="790" y="150" width="200" height="460" rx="14" />
-        <text class="zone-label" x="805" y="172">Rede privada (VNet)</text>
+        <text class="zone-label" x="805" y="172" data-en="Private network (VNet)">Rede privada (VNet)</text>
 
         <!-- Borda -->
-        <g class="node client"><rect x="15" y="275" width="130" height="64" rx="10" /><text x="80" y="302">Navegador</text><text class="sub" x="80" y="322">lojinha (HTML + JS)</text></g>
+        <g class="node client"><rect x="15" y="275" width="130" height="64" rx="10" /><text x="80" y="302" data-en="Browser">Navegador</text><text class="sub" x="80" y="322" data-en="store (HTML + JS)">lojinha (HTML + JS)</text></g>
         <g class="node edge"><rect x="185" y="40" width="150" height="64" rx="10" /><text x="260" y="67">Cloudflare</text><text class="sub" x="260" y="87">DNS (CNAME)</text></g>
-        <g class="node edge"><rect x="375" y="40" width="150" height="64" rx="10" /><text x="450" y="67">Static Web Apps</text><text class="sub" x="450" y="87">página · CDN · HTTPS</text></g>
+        <g class="node edge"><rect x="375" y="40" width="150" height="64" rx="10" /><text x="450" y="67">Static Web Apps</text><text class="sub" x="450" y="87" data-en="page · CDN · HTTPS">página · CDN · HTTPS</text></g>
         <g class="node edge"><rect x="185" y="275" width="150" height="64" rx="10" /><text x="260" y="302">API Management</text><text class="sub" x="260" y="322">HTTPS · CORS</text></g>
         <g class="node edge"><rect x="375" y="275" width="150" height="64" rx="10" /><text x="450" y="302">Load Balancer</text><text class="sub" x="450" y="322">+ Ingress NGINX</text></g>
 
         <!-- Aplicações -->
-        <g class="node app"><rect x="565" y="195" width="190" height="64" rx="10" /><text x="660" y="222">Sales.Api</text><text class="sub" x="660" y="242">pedidos · outbox</text></g>
-        <g class="node bus"><rect x="565" y="320" width="190" height="64" rx="10" /><text x="660" y="347">Azure Service Bus</text><text class="sub" x="660" y="367">filas · dead-letter</text></g>
-        <g class="node app"><rect x="565" y="450" width="190" height="64" rx="10" /><text x="660" y="477">Payments.Api</text><text class="sub" x="660" y="497">pagamentos · outbox</text></g>
+        <g class="node app"><rect x="565" y="195" width="190" height="64" rx="10" /><text x="660" y="222">Sales.Api</text><text class="sub" x="660" y="242" data-en="orders · outbox">pedidos · outbox</text></g>
+        <g class="node bus"><rect x="565" y="320" width="190" height="64" rx="10" /><text x="660" y="347">Azure Service Bus</text><text class="sub" x="660" y="367" data-en="queues · dead-letter">filas · dead-letter</text></g>
+        <g class="node app"><rect x="565" y="450" width="190" height="64" rx="10" /><text x="660" y="477">Payments.Api</text><text class="sub" x="660" y="497" data-en="payments · outbox">pagamentos · outbox</text></g>
 
         <!-- Dados (rede privada) -->
-        <g class="node data"><rect x="810" y="195" width="160" height="64" rx="10" /><text x="890" y="222">Azure SQL</text><text class="sub" x="890" y="242">banco Sales</text></g>
-        <g class="node data"><rect x="810" y="450" width="160" height="64" rx="10" /><text x="890" y="477">Azure SQL</text><text class="sub" x="890" y="497">banco Payments</text></g>
-        <g class="node data"><rect x="810" y="535" width="160" height="58" rx="10" /><text x="890" y="560">Key Vault</text><text class="sub" x="890" y="579">chave do provedor</text></g>
+        <g class="node data"><rect x="810" y="195" width="160" height="64" rx="10" /><text x="890" y="222">Azure SQL</text><text class="sub" x="890" y="242" data-en="Sales database">banco Sales</text></g>
+        <g class="node data"><rect x="810" y="450" width="160" height="64" rx="10" /><text x="890" y="477">Azure SQL</text><text class="sub" x="890" y="497" data-en="Payments database">banco Payments</text></g>
+        <g class="node data"><rect x="810" y="535" width="160" height="58" rx="10" /><text x="890" y="560">Key Vault</text><text class="sub" x="890" y="579" data-en="provider key">chave do provedor</text></g>
 
         <!-- Apoio -->
-        <g class="node support"><rect x="15" y="620" width="210" height="52" rx="10" /><text x="120" y="643">Microsoft Entra ID</text><text class="sub" x="120" y="661">Workload ID · sem senhas</text></g>
-        <g class="node support"><rect x="245" y="620" width="190" height="52" rx="10" /><text x="340" y="643">Application Insights</text><text class="sub" x="340" y="661">1 compra = 1 trace</text></g>
-        <g class="node support"><rect x="455" y="620" width="190" height="52" rx="10" /><text x="550" y="643">Azure DevOps + ACR</text><text class="sub" x="550" y="661">CI/CD · imagens</text></g>
+        <g class="node support"><rect x="15" y="620" width="210" height="52" rx="10" /><text x="120" y="643">Microsoft Entra ID</text><text class="sub" x="120" y="661" data-en="Workload ID · no passwords">Workload ID · sem senhas</text></g>
+        <g class="node support"><rect x="245" y="620" width="190" height="52" rx="10" /><text x="340" y="643">Application Insights</text><text class="sub" x="340" y="661" data-en="1 purchase = 1 trace">1 compra = 1 trace</text></g>
+        <g class="node support"><rect x="455" y="620" width="190" height="52" rx="10" /><text x="550" y="643">Azure DevOps + ACR</text><text class="sub" x="550" y="661" data-en="CI/CD · images">CI/CD · imagens</text></g>
 
         <!-- Página -->
         <path class="edge-line" d="M80,275 L80,72 L185,72" marker-end="url(#arrow)" />
-        <text class="edge-label" x="90" y="160">1 · abre a página</text>
+        <text class="edge-label" x="90" y="160" data-en="1 · opens the page">1 · abre a página</text>
         <path class="edge-line" d="M335,72 L375,72" marker-end="url(#arrow)" />
 
         <!-- Compra -->
@@ -131,7 +143,7 @@
         <text class="edge-label" x="470" y="255">/orders</text>
         <path class="edge-line direct" d="M525,320 C545,360 545,470 565,482" marker-end="url(#arrow)" />
         <text class="edge-label muted" x="452" y="404">/payments</text>
-        <text class="edge-label muted" x="452" y="418">direto (Postman)</text>
+        <text class="edge-label muted" x="452" y="418" data-en="direct (Postman)">direto (Postman)</text>
 
         <!-- Mensageria -->
         <path class="edge-line strong" d="M630,259 L630,320" marker-end="url(#arrow)" />
@@ -143,13 +155,13 @@
 
         <!-- Banco de dados e segredos -->
         <path class="edge-line db" d="M755,227 L810,227" marker-end="url(#arrow)" />
-        <text class="edge-label" x="758" y="217">pedido + outbox</text>
+        <text class="edge-label" x="758" y="217" data-en="order + outbox">pedido + outbox</text>
         <path class="edge-line db" d="M755,482 L810,482" marker-end="url(#arrow)" />
-        <text class="edge-label" x="758" y="472">4 · cobra 1×</text>
+        <text class="edge-label" x="758" y="472" data-en="4 · charges once">4 · cobra 1×</text>
         <path class="edge-line secret" d="M755,505 C780,520 790,555 810,562" marker-end="url(#arrow)" />
       </svg>
 
-      <ol class="legend">
+      <ol class="legend" lang="pt">
         <li>O navegador resolve <code>lojinha.manuelbravo.com.br</code> no Cloudflare e baixa a página do Static Web Apps.</li>
         <li>A compra vai pelo API Management (HTTPS) até o ingress do AKS, que entrega <code>/orders</code> à Sales.</li>
         <li class="note">A rota <code>/payments</code> (tracejada) é só para chamar a Payments direto, pelo Postman ou em testes. Na compra, a Payments recebe o pedido <strong>pela fila</strong>, nunca pelo Load Balancer.</li>
@@ -157,12 +169,20 @@
         <li>A Payments consome, cobra uma vez só (chave <code>order-&lt;id&gt;</code>) e grava pagamento + resultado no banco <code>Payments</code>; lê a chave do provedor no Key Vault.</li>
         <li>O resultado volta pela fila <code>payment-results</code>; a Sales marca o pedido <code>Paid</code> no banco e o navegador mostra.</li>
       </ol>
+      <ol class="legend" lang="en">
+        <li>The browser resolves <code>lojinha.manuelbravo.com.br</code> on Cloudflare and downloads the page from Static Web Apps.</li>
+        <li>The purchase goes through API Management (HTTPS) to the AKS ingress, which routes <code>/orders</code> to Sales.</li>
+        <li class="note">The dashed <code>/payments</code> route is only for calling Payments directly, from Postman or tests. During a purchase, Payments receives the order <strong>through the queue</strong>, never through the Load Balancer.</li>
+        <li>Sales writes the order and the payment request to the <code>Sales</code> database (same transaction) and the outbox publishes to the <code>payment-requests</code> queue.</li>
+        <li>Payments consumes it, charges exactly once (key <code>order-&lt;id&gt;</code>) and writes payment + result to the <code>Payments</code> database; it reads the provider key from Key Vault.</li>
+        <li>The result comes back on the <code>payment-results</code> queue; Sales marks the order <code>Paid</code> and the browser shows it.</li>
+      </ol>
     </div>
 
     <div class="arch-body">
       <section>
-        <h2>Por trás</h2>
-        <ul class="side">
+        <h2 data-en="Behind the scenes">Por trás</h2>
+        <ul class="side" lang="pt">
           <li><strong>Azure SQL</strong><span>Bancos <code>Sales</code> e <code>Payments</code> separados. Só pela rede privada (private endpoint).</span></li>
           <li><strong>Azure Key Vault</strong><span>Segredos de terceiros (chave do provedor). Só pela rede privada.</span></li>
           <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Cada carga tem identidade própria. Nenhuma senha no código, no cluster ou no pipeline.</span></li>
@@ -171,13 +191,22 @@
           <li><strong>Azure DevOps</strong><span>Repos + Pipelines: testes, imagens no Container Registry, deploy dev → qa → prod.</span></li>
           <li><strong>Bicep</strong><span>Toda a infraestrutura como código; ambiente sobe e desce por pipeline.</span></li>
         </ul>
+        <ul class="side" lang="en">
+          <li><strong>Azure SQL</strong><span>Separate <code>Sales</code> and <code>Payments</code> databases. Private network only (private endpoint).</span></li>
+          <li><strong>Azure Key Vault</strong><span>Third-party secrets (provider key). Private network only.</span></li>
+          <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Each workload has its own identity. No passwords in code, in the cluster or in the pipeline.</span></li>
+          <li><strong>AKS</strong><span>4 Azure Linux 3.0 nodes, 2 replicas per API, migrations run as a Job before each deploy.</span></li>
+          <li><strong>Application Insights</strong><span>OpenTelemetry: one purchase = one trace, across the queues.</span></li>
+          <li><strong>Azure DevOps</strong><span>Repos + Pipelines: tests, images in Container Registry, deploy dev → qa → prod.</span></li>
+          <li><strong>Bicep</strong><span>All infrastructure as code; environments are created and torn down by pipeline.</span></li>
+        </ul>
       </section>
     </div>
 
     <!-- Onde está a documentação. -->
     <section class="arch-docs">
-      <h2>Documentação</h2>
-      <ul>
+      <h2 data-en="Documentation">Documentação</h2>
+      <ul lang="pt">
         <li><strong>Decisões de arquitetura:</strong> cada escolha deste desenho está registrada como
           <abbr title="Architecture Decision Record">ADR</abbr> (contexto, decisão, alternativas e consequências)
           em <code>docs/adr</code> no repositório.</li>
@@ -186,12 +215,21 @@
         <li><strong>Infraestrutura:</strong> tudo em Bicep, em <code>infrastructure/</code>, com o passo a passo
           no <code>README</code>.</li>
       </ul>
+      <ul lang="en">
+        <li><strong>Architecture decisions:</strong> every choice in this design is recorded as an
+          <abbr title="Architecture Decision Record">ADR</abbr> (context, decision, alternatives and consequences)
+          in <code>docs/adr</code> in the repository (written in Portuguese).</li>
+        <li><strong>API calls:</strong> a <code>.json</code> collection for Postman or Insomnia, with every
+          operation and test, is in <code>docs/postman</code>.</li>
+        <li><strong>Infrastructure:</strong> all in Bicep, in <code>infrastructure/</code>, with the step-by-step guide
+          in the <code>README</code>.</li>
+      </ul>
     </section>
 
     <!-- Glossário. -->
     <footer class="glossary">
-      <h2>Glossário</h2>
-      <dl>
+      <h2 data-en="Glossary">Glossário</h2>
+      <dl lang="pt">
         <div><dt>ACR</dt><dd>Azure Container Registry: repositório privado das imagens Docker das APIs, uma versão por commit.</dd></div>
         <div><dt>ADR</dt><dd>Architecture Decision Record: documento curto que registra uma decisão de arquitetura, as alternativas e o porquê.</dd></div>
         <div><dt>AKS</dt><dd>Azure Kubernetes Service: Kubernetes gerenciado pela Azure, onde as APIs rodam em containers.</dd></div>
@@ -228,22 +266,59 @@
         <div><dt>Trace</dt><dd>Registro do caminho completo de uma requisição por todos os serviços que ela atravessa.</dd></div>
         <div><dt>VNet</dt><dd>Virtual Network: rede privada na Azure, onde ficam o cluster, o banco e o cofre.</dd></div>
       </dl>
+      <dl lang="en">
+        <div><dt>ACR</dt><dd>Azure Container Registry: private registry for the APIs' Docker images, one version per commit.</dd></div>
+        <div><dt>ADR</dt><dd>Architecture Decision Record: a short document recording an architecture decision, the alternatives and the reasoning.</dd></div>
+        <div><dt>AKS</dt><dd>Azure Kubernetes Service: Kubernetes managed by Azure, where the APIs run in containers.</dd></div>
+        <div><dt>API Management</dt><dd>Azure's API gateway: HTTPS, CORS and, when needed, usage limits and access keys.</dd></div>
+        <div><dt>Azure DevOps</dt><dd>Microsoft platform with Git repositories (Repos), CI/CD pipelines (Pipelines) and work boards (Boards).</dd></div>
+        <div><dt>Bicep</dt><dd>Azure's language for infrastructure as code (IaC): the whole environment is created from files.</dd></div>
+        <div><dt>CDN</dt><dd>Content Delivery Network: servers around the world that serve the page from the one closest to the visitor.</dd></div>
+        <div><dt>CI/CD</dt><dd>Continuous integration and delivery: every change is tested and released automatically.</dd></div>
+        <div><dt>Cluster</dt><dd>A set of machines (nodes) managed by Kubernetes as a single unit; here, the AKS cluster <code>aks-payments-dev</code>.</dd></div>
+        <div><dt>CNAME</dt><dd>DNS record that points one name to another (e.g. lojinha.manuelbravo.com.br → the Static Web App address).</dd></div>
+        <div><dt>CORS</dt><dd>Cross-Origin Resource Sharing: browser rule that lets a site call an API on another domain only if the API allows it.</dd></div>
+        <div><dt>Dead-letter</dt><dd>Separate queue for messages that could not be processed: kept for analysis without blocking the others.</dd></div>
+        <div><dt>DevOps</dt><dd>Practice that joins development and operations: automated tests, deploys and infrastructure, with small, frequent releases.</dd></div>
+        <div><dt>DNS</dt><dd>Domain Name System: translates names (lojinha.manuelbravo.com.br) into internet addresses. Managed on Cloudflare here.</dd></div>
+        <div><dt>HTML</dt><dd>Markup language of web pages: defines the structure of the store (catalog, cart, tables).</dd></div>
+        <div><dt>HTTPS</dt><dd>HTTP with encryption (TLS): content travels protected and the certificate proves the site is who it claims to be.</dd></div>
+        <div><dt>Idempotency</dt><dd>Repeating the same operation produces the same result: retrying the purchase does not charge again.</dd></div>
+        <div><dt>Idempotency-Key</dt><dd>Identifier the client sends with each purchase so the server can recognize repeats.</dd></div>
+        <div><dt>Ingress</dt><dd>The cluster's HTTP entry point: routes each path (/orders, /payments) to the right API.</dd></div>
+        <div><dt>JavaScript (JS)</dt><dd>Language that runs in the browser: in the store, it builds the cart, calls the API and shows the responses.</dd></div>
+        <div><dt>JSON</dt><dd>Text format for exchanging data between systems; used for this platform's requests, responses and messages.</dd></div>
+        <div><dt>Key Vault</dt><dd>Azure vault for secrets, keys and certificates.</dd></div>
+        <div><dt>Microsoft Entra ID</dt><dd>Microsoft's identity service (formerly Azure AD): defines who can access what.</dd></div>
+        <div><dt>Microsoft Entra Workload ID</dt><dd>Gives each application on AKS an Entra ID identity: access to database, queues and vault with no passwords.</dd></div>
+        <div><dt>NGINX</dt><dd>Web server and reverse proxy; on AKS it acts as the Ingress, receiving traffic and forwarding it to the APIs.</dd></div>
+        <div><dt>Node</dt><dd>A virtual machine in the cluster where pods run. Here, 4 Azure Linux VMs (2 vCPU, 8 GB each); if one fails, pods move to the others.</dd></div>
+        <div><dt>OpenTelemetry</dt><dd>Open standard for traces, metrics and logs; sent to Application Insights here.</dd></div>
+        <div><dt>Outbox</dt><dd>Pattern where the message is written to the database with the data, in the same transaction, and published afterwards.</dd></div>
+        <div><dt>Pod</dt><dd>Smallest Kubernetes unit: a running container (e.g. one instance of Payments.Api), with its own IP and resources.</dd></div>
+        <div><dt>Private Endpoint</dt><dd>Private address of a service inside the network: no internet access.</dd></div>
+        <div><dt>Replica</dt><dd>Each identical copy of an API running at the same time (2 pods per API here). If one fails or is updated, the other keeps serving.</dd></div>
+        <div><dt>Service Bus</dt><dd>Azure's message queue service: services talk without calling each other directly.</dd></div>
+        <div><dt>Static Web Apps</dt><dd>Azure hosting for static sites, with HTTPS, CDN and custom domain, no server to maintain.</dd></div>
+        <div><dt>Trace</dt><dd>Record of a request's full path through every service it crosses.</dd></div>
+        <div><dt>VNet</dt><dd>Virtual Network: private network on Azure that holds the cluster, the database and the vault.</dd></div>
+      </dl>
     </footer>
   </dialog>
 
   <!-- Chat de suporte: agente de IA no Microsoft Foundry, via API Management (sem token no navegador). -->
   <dialog id="support" class="architecture support">
     <header class="arch-header">
-      <h1>💬 Suporte</h1>
-      <button id="close-support" class="btn small">Fechar</button>
+      <h1 data-en="💬 Support">💬 Suporte</h1>
+      <button id="close-support" class="btn small" data-en="Close">Fechar</button>
     </header>
     <div class="chat">
-      <p class="chat-note">Atendente virtual (IA, Microsoft Foundry): consulta pedidos pelo número; não cria nem cancela pedidos.</p>
+      <p class="chat-note" data-en="Virtual assistant (AI, Microsoft Foundry): looks up orders by number; it does not create or cancel orders.">Atendente virtual (IA, Microsoft Foundry): consulta pedidos pelo número; não cria nem cancela pedidos.</p>
       <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
-      <button id="chat-last-order" class="btn small" hidden>Perguntar do meu último pedido</button>
+      <button id="chat-last-order" class="btn small" hidden data-en="Ask about my last order">Perguntar do meu último pedido</button>
       <form id="chat-form" class="chat-form">
-        <input id="chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: Cadê meu pedido 00000000-0000-0000-0000-000000000000?" aria-label="Mensagem">
-        <button id="chat-send" class="btn primary" type="submit">Enviar</button>
+        <input id="chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: Cadê meu pedido 00000000-0000-0000-0000-000000000000?" data-en-placeholder="E.g. Where is my order 00000000-0000-0000-0000-000000000000?" aria-label="Mensagem / Message">
+        <button id="chat-send" class="btn primary" type="submit" data-en="Send">Enviar</button>
       </form>
     </div>
   </dialog>
@@ -251,13 +326,13 @@
   <!-- Arquitetura do assistente: o que está no ar e o que está planejado (Microsoft IQ). -->
   <dialog id="assistant" class="architecture">
     <header class="arch-header">
-      <h1>Arquitetura do assistente</h1>
-      <button id="close-assistant" class="btn small">Fechar</button>
+      <h1 data-en="Assistant architecture">Arquitetura do assistente</h1>
+      <button id="close-assistant" class="btn small" data-en="Close">Fechar</button>
     </header>
 
     <div class="arch-diagram">
       <svg class="diagram" viewBox="0 0 1000 465" role="img" aria-labelledby="assistant-title">
-        <title id="assistant-title">Caminho de uma pergunta ao assistente e a fábrica que publica o agente</title>
+        <title id="assistant-title" data-en="Path of a question to the assistant and the factory that publishes the agent">Caminho de uma pergunta ao assistente e a fábrica que publica o agente</title>
         <defs>
           <marker id="arrow-ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
@@ -268,25 +343,25 @@
         <rect class="zone" x="405" y="15" width="300" height="225" rx="14" />
         <text class="zone-label" x="420" y="36">Microsoft Foundry · proj-payments-dev-agents</text>
         <rect class="zone private" x="15" y="335" width="970" height="120" rx="14" />
-        <text class="zone-label" x="30" y="356">Fábrica de agentes · Azure Repos + Azure Pipelines</text>
+        <text class="zone-label" x="30" y="356" data-en="Agent factory · Azure Repos + Azure Pipelines">Fábrica de agentes · Azure Repos + Azure Pipelines</text>
 
         <!-- Conversa -->
-        <g class="node client"><rect x="15" y="55" width="140" height="64" rx="10" /><text x="85" y="82">Navegador</text><text class="sub" x="85" y="102">chat da lojinha</text></g>
+        <g class="node client"><rect x="15" y="55" width="140" height="64" rx="10" /><text x="85" y="82" data-en="Browser">Navegador</text><text class="sub" x="85" y="102" data-en="store chat">chat da lojinha</text></g>
         <g class="node edge"><rect x="195" y="55" width="170" height="64" rx="10" /><text x="280" y="82">API Management</text><text class="sub" x="280" y="102">/support/chat</text></g>
-        <g class="node app"><rect x="430" y="55" width="250" height="64" rx="10" /><text x="555" y="82">Agente payments-support</text><text class="sub" x="555" y="102">Foundry Agent Service · instruções</text></g>
-        <g class="node bus"><rect x="430" y="155" width="120" height="58" rx="10" /><text x="490" y="180">gpt-4.1-mini</text><text class="sub" x="490" y="198">modelo · temp. 0,2</text></g>
-        <g class="node bus"><rect x="560" y="155" width="120" height="58" rx="10" /><text x="620" y="180">Prompt Shields</text><text class="sub" x="620" y="198">filtro de conteúdo</text></g>
+        <g class="node app"><rect x="430" y="55" width="250" height="64" rx="10" /><text x="555" y="82" data-en="payments-support agent">Agente payments-support</text><text class="sub" x="555" y="102" data-en="Foundry Agent Service · instructions">Foundry Agent Service · instruções</text></g>
+        <g class="node bus"><rect x="430" y="155" width="120" height="58" rx="10" /><text x="490" y="180">gpt-4.1-mini</text><text class="sub" x="490" y="198" data-en="model · temp 0.2">modelo · temp. 0,2</text></g>
+        <g class="node bus"><rect x="560" y="155" width="120" height="58" rx="10" /><text x="620" y="180">Prompt Shields</text><text class="sub" x="620" y="198" data-en="content filter">filtro de conteúdo</text></g>
         <g class="node edge"><rect x="740" y="55" width="170" height="64" rx="10" /><text x="825" y="82">API Management</text><text class="sub" x="825" y="102">/agents · getOrder</text></g>
-        <g class="node app"><rect x="740" y="150" width="170" height="58" rx="10" /><text x="825" y="175">Sales.Api</text><text class="sub" x="825" y="193">AKS · pedidos</text></g>
-        <g class="node data"><rect x="740" y="240" width="170" height="58" rx="10" /><text x="825" y="265">Azure SQL</text><text class="sub" x="825" y="283">banco Sales</text></g>
-        <g class="node support"><rect x="195" y="155" width="170" height="58" rx="10" /><text x="280" y="180">Microsoft Entra ID</text><text class="sub" x="280" y="198">identidade gerenciada</text></g>
+        <g class="node app"><rect x="740" y="150" width="170" height="58" rx="10" /><text x="825" y="175">Sales.Api</text><text class="sub" x="825" y="193" data-en="AKS · orders">AKS · pedidos</text></g>
+        <g class="node data"><rect x="740" y="240" width="170" height="58" rx="10" /><text x="825" y="265">Azure SQL</text><text class="sub" x="825" y="283" data-en="Sales database">banco Sales</text></g>
+        <g class="node support"><rect x="195" y="155" width="170" height="58" rx="10" /><text x="280" y="180">Microsoft Entra ID</text><text class="sub" x="280" y="198" data-en="managed identity">identidade gerenciada</text></g>
 
         <path class="edge-line strong" d="M155,87 L195,87" marker-end="url(#arrow-ai)" />
         <text class="edge-label" x="160" y="77">1</text>
         <path class="edge-line strong" d="M365,87 L430,87" marker-end="url(#arrow-ai)" />
         <text class="edge-label" x="380" y="77">2</text>
         <path class="edge-line secret" d="M280,119 L280,155" marker-end="url(#arrow-ai)" />
-        <text class="edge-label muted" x="288" y="142">token sem chave</text>
+        <text class="edge-label muted" x="288" y="142" data-en="keyless token">token sem chave</text>
         <path class="edge-line" d="M490,119 L490,155" marker-end="url(#arrow-ai)" />
         <path class="edge-line" d="M620,119 L620,155" marker-end="url(#arrow-ai)" />
         <path class="edge-line strong" d="M680,87 L740,87" marker-end="url(#arrow-ai)" />
@@ -295,27 +370,33 @@
         <path class="edge-line db" d="M825,208 L825,240" marker-end="url(#arrow-ai)" />
 
         <!-- Fábrica -->
-        <g class="node step-ai"><rect x="35" y="370" width="200" height="64" rx="10" /><text x="135" y="397">Agente como código</text><text class="sub" x="135" y="417">ai/agents/&lt;nome&gt;/</text></g>
-        <g class="node step-ai"><rect x="280" y="370" width="200" height="64" rx="10" /><text x="380" y="397">Pipeline do PR</text><text class="sub" x="380" y="417">publica o candidato</text></g>
-        <g class="node step-ai"><rect x="525" y="370" width="200" height="64" rx="10" /><text x="625" y="397">Avaliação</text><text class="sub" x="625" y="417">7 casos · juiz gpt-5-mini</text></g>
-        <g class="node data"><rect x="770" y="370" width="195" height="64" rx="10" /><text x="867" y="397">Versão oficial</text><text class="sub" x="867" y="417">só na main e se aprovada</text></g>
+        <g class="node step-ai"><rect x="35" y="370" width="200" height="64" rx="10" /><text x="135" y="397" data-en="Agent as code">Agente como código</text><text class="sub" x="135" y="417">ai/agents/&lt;nome&gt;/</text></g>
+        <g class="node step-ai"><rect x="280" y="370" width="200" height="64" rx="10" /><text x="380" y="397" data-en="PR pipeline">Pipeline do PR</text><text class="sub" x="380" y="417" data-en="publishes the candidate">publica o candidato</text></g>
+        <g class="node step-ai"><rect x="525" y="370" width="200" height="64" rx="10" /><text x="625" y="397" data-en="Evaluation">Avaliação</text><text class="sub" x="625" y="417" data-en="8 cases · gpt-5-mini judge">8 casos · juiz gpt-5-mini</text></g>
+        <g class="node data"><rect x="770" y="370" width="195" height="64" rx="10" /><text x="867" y="397" data-en="Official version">Versão oficial</text><text class="sub" x="867" y="417" data-en="main only, if approved">só na main e se aprovada</text></g>
         <path class="edge-line strong" d="M235,402 L280,402" marker-end="url(#arrow-ai)" />
         <path class="edge-line strong" d="M480,402 L525,402" marker-end="url(#arrow-ai)" />
         <path class="edge-line strong" d="M725,402 L770,402" marker-end="url(#arrow-ai)" />
         <path class="edge-line direct" d="M960,370 L960,318 L555,318 L555,240" marker-end="url(#arrow-ai)" />
-        <text class="edge-label" x="565" y="312">publica no Foundry</text>
+        <text class="edge-label" x="565" y="312" data-en="publishes to Foundry">publica no Foundry</text>
       </svg>
 
-      <ol class="legend">
+      <ol class="legend" lang="pt">
         <li>O cliente escreve no chat; a lojinha manda só o texto (até 500 caracteres) ao API Management.</li>
         <li>O API Management chama o agente com a <strong>própria identidade gerenciada</strong> (Entra ID): nenhuma chave ou token no navegador. O agente é fixo na política, o navegador não escolhe agente, modelo nem ferramenta.</li>
-        <li>O agente decide chamar a ferramenta <code>getOrder</code> (OpenAPI), que passa de novo pelo API Management: só leitura, sem o id do cliente, e "pedido não encontrado" vira resposta normal. A resposta volta pelo mesmo caminho, só com o texto.</li>
+        <li>O agente decide chamar a ferramenta <code>getOrder</code> (OpenAPI), que passa de novo pelo API Management: só leitura, sem o id do cliente, e "pedido não encontrado" vira resposta normal. A resposta volta pelo mesmo caminho, só com o texto, no idioma do cliente.</li>
         <li class="note">Embaixo, a fábrica: o agente vive no repositório como arquivos; o pipeline publica um candidato, avalia, e só a <code>main</code> aprovada vira a versão oficial.</li>
+      </ol>
+      <ol class="legend" lang="en">
+        <li>The customer types in the chat; the store sends only the text (up to 500 characters) to API Management.</li>
+        <li>API Management calls the agent with its <strong>own managed identity</strong> (Entra ID): no key or token in the browser. The agent is fixed in the policy; the browser cannot choose the agent, model or tools.</li>
+        <li>The agent decides to call the <code>getOrder</code> tool (OpenAPI), which goes back through API Management: read-only, without the customer id, and "order not found" becomes a normal answer. The reply returns the same way, text only, in the customer's language.</li>
+        <li class="note">Below, the factory: the agent lives in the repository as files; the pipeline publishes a candidate, evaluates it, and only an approved <code>main</code> becomes the official version.</li>
       </ol>
     </div>
 
     <!-- Microsoft IQ: as três camadas de contexto e onde o projeto está em cada uma. -->
-    <section class="iq">
+    <section class="iq" lang="pt">
       <h2>Microsoft IQ: onde o assistente está</h2>
       <p class="hint">A Microsoft agrupa o contexto que os agentes usam em camadas "IQ". Cada cartão diz o que a camada é e o que já existe aqui.</p>
       <div class="iq-cards">
@@ -341,22 +422,54 @@
         </article>
       </div>
     </section>
+    <section class="iq" lang="en">
+      <h2>Microsoft IQ: where the assistant stands</h2>
+      <p class="hint">Microsoft groups the context agents use into "IQ" layers. Each card says what the layer is and what already exists here.</p>
+      <div class="iq-cards">
+        <article class="iq-card live">
+          <header><strong>Microsoft Foundry</strong><span class="badge live">live</span></header>
+          <p>Platform where the agent is created, versioned and run (Foundry Agent Service), with the models and the content filter.</p>
+          <p><strong>Here:</strong> the <code>payments-support</code> agent, models <code>gpt-4.1-mini</code> and <code>gpt-5-mini</code>, all in Bicep, evaluation in the pipeline.</p>
+        </article>
+        <article class="iq-card planned">
+          <header><strong>Foundry IQ</strong><span class="badge planned">planned · #59</span></header>
+          <p>Company knowledge (policies, authoritative documents) organized for the agent to look up and cite the source.</p>
+          <p><strong>Plan:</strong> store documents (delivery times, returns, declined payments) as the support agent's knowledge base.</p>
+        </article>
+        <article class="iq-card planned">
+          <header><strong>Fabric IQ</strong><span class="badge planned">planned · #60</span></header>
+          <p>The state of the business: governed data in Microsoft Fabric, with entities, relationships and rules.</p>
+          <p><strong>Plan:</strong> mirror the Sales database into OneLake and model order, payment and product, so an agent can answer analytical questions.</p>
+        </article>
+        <article class="iq-card planned">
+          <header><strong>Work IQ</strong><span class="badge planned">planned · #61</span></header>
+          <p>The context of work in Microsoft 365: emails, meetings, chats and documents.</p>
+          <p><strong>Plan:</strong> bring the agent to Teams/Copilot and study what Work IQ provides (requires Microsoft 365 licenses).</p>
+        </article>
+      </div>
+    </section>
 
     <div class="arch-body">
       <section>
-        <h2>Fábrica de agentes</h2>
-        <ul class="side">
+        <h2 data-en="Agent factory">Fábrica de agentes</h2>
+        <ul class="side" lang="pt">
           <li><strong>Agente como código</strong><span><code>agent.json</code> (modelo, temperatura), <code>instructions.md</code>, <code>openapi.json</code> (ferramentas) e <code>eval/cases.json</code>. Agente novo = pasta nova.</span></li>
           <li><strong>Avaliação como portão</strong><span>Regras fixas (chamou a ferramenta? vazou dado?) e um juiz de IA com outro modelo, por maioria de 3. Caso crítico reprovado bloqueia a publicação.</span></li>
           <li><strong>Guarda-corpos</strong><span>Ferramenta só de leitura, sem id do cliente, Prompt Shields contra injeção de prompt e acesso só por identidade (Entra ID).</span></li>
           <li><strong>Próximos passos</strong><span>Traces do agente no Application Insights (#55) e um segundo agente, de operações, com o mesmo molde (#56).</span></li>
         </ul>
+        <ul class="side" lang="en">
+          <li><strong>Agent as code</strong><span><code>agent.json</code> (model, temperature), <code>instructions.md</code>, <code>openapi.json</code> (tools) and <code>eval/cases.json</code>. New agent = new folder.</span></li>
+          <li><strong>Evaluation as a gate</strong><span>Fixed rules (did it call the tool? did it leak data?) and an AI judge using a different model, by majority of 3. A failed critical case blocks publishing.</span></li>
+          <li><strong>Guardrails</strong><span>Read-only tool, no customer id, Prompt Shields against prompt injection and identity-only access (Entra ID).</span></li>
+          <li><strong>Next steps</strong><span>Agent traces in Application Insights (#55) and a second agent, for operations, from the same template (#56).</span></li>
+        </ul>
       </section>
     </div>
 
     <footer class="glossary">
-      <h2>Glossário</h2>
-      <dl>
+      <h2 data-en="Glossary">Glossário</h2>
+      <dl lang="pt">
         <div><dt>Agente</dt><dd>Modelo de linguagem com instruções e ferramentas, que decide sozinho quando chamar cada ferramenta para responder.</dd></div>
         <div><dt>Ferramenta (tool) OpenAPI</dt><dd>Uma API descrita em OpenAPI que o agente pode chamar; aqui, <code>getOrder</code>, que consulta um pedido.</dd></div>
         <div><dt>Foundry Agent Service</dt><dd>Serviço do Microsoft Foundry que guarda as versões do agente e executa as conversas.</dd></div>
@@ -366,19 +479,29 @@
         <div><dt>OneLake</dt><dd>O "data lake" único do Microsoft Fabric, onde os dados da empresa ficam disponíveis para análise.</dd></div>
         <div><dt>Prompt Shields</dt><dd>Filtro da Azure que bloqueia tentativas de manipular o agente (injeção de prompt) antes de chegarem ao modelo.</dd></div>
       </dl>
+      <dl lang="en">
+        <div><dt>Agent</dt><dd>A language model with instructions and tools, which decides on its own when to call each tool to answer.</dd></div>
+        <div><dt>OpenAPI tool</dt><dd>An API described in OpenAPI that the agent can call; here, <code>getOrder</code>, which looks up an order.</dd></div>
+        <div><dt>Foundry Agent Service</dt><dd>Microsoft Foundry service that stores the agent's versions and runs the conversations.</dd></div>
+        <div><dt>Managed identity</dt><dd>An Entra ID identity given to an Azure resource (here, API Management), which gets tokens without keys or passwords.</dd></div>
+        <div><dt>AI judge</dt><dd>Another model that reads the question, the answer and the case's criterion and decides whether it passed.</dd></div>
+        <div><dt>Microsoft IQ</dt><dd>Microsoft's name for the context layers agents use: Work IQ, Fabric IQ and Foundry IQ.</dd></div>
+        <div><dt>OneLake</dt><dd>Microsoft Fabric's single data lake, where company data is available for analysis.</dd></div>
+        <div><dt>Prompt Shields</dt><dd>Azure filter that blocks attempts to manipulate the agent (prompt injection) before they reach the model.</dd></div>
+      </dl>
     </footer>
   </dialog>
 
   <!-- Fluxo de trabalho: da tarefa no Boards até o work item fechado. -->
   <dialog id="workflow" class="architecture">
     <header class="arch-header">
-      <h1>Fluxo de trabalho</h1>
-      <button id="close-workflow" class="btn small">Fechar</button>
+      <h1 data-en="Workflow">Fluxo de trabalho</h1>
+      <button id="close-workflow" class="btn small" data-en="Close">Fechar</button>
     </header>
 
     <div class="arch-diagram">
       <svg class="diagram swimlane" viewBox="0 0 1100 530" role="img" aria-labelledby="workflow-title">
-        <title id="workflow-title">Fluxo de trabalho do Payments Lab em raias</title>
+        <title id="workflow-title" data-en="Payments Lab workflow in swimlanes">Fluxo de trabalho do Payments Lab em raias</title>
         <defs>
           <marker id="arrow-wf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
@@ -394,24 +517,24 @@
         <path class="state-line" d="M230,40 H255 M335,40 H885 M965,40 H990" />
 
         <!-- Raias -->
-        <g class="lane"><rect x="10" y="70" width="1080" height="70" /><text class="lane-label" x="70" y="109">Gestor / PO</text></g>
+        <g class="lane"><rect x="10" y="70" width="1080" height="70" /><text class="lane-label" x="70" y="109" data-en="Manager / PO">Gestor / PO</text></g>
         <g class="lane alt"><rect x="10" y="145" width="1080" height="70" /><text class="lane-label" x="70" y="184">Dev</text></g>
         <g class="lane"><rect x="10" y="220" width="1080" height="70" /><text class="lane-label" x="70" y="252">Azure Repos</text><text class="lane-sub" x="70" y="268">Git · PR</text></g>
         <g class="lane alt"><rect x="10" y="295" width="1080" height="70" /><text class="lane-label" x="70" y="327">Azure</text><text class="lane-label" x="70" y="343">Pipelines</text></g>
-        <g class="lane"><rect x="10" y="370" width="1080" height="70" /><text class="lane-label" x="70" y="402">Ambientes</text><text class="lane-sub" x="70" y="418">AKS</text></g>
+        <g class="lane"><rect x="10" y="370" width="1080" height="70" /><text class="lane-label" x="70" y="402" data-en="Environments">Ambientes</text><text class="lane-sub" x="70" y="418">AKS</text></g>
         <g class="lane alt"><rect x="10" y="445" width="1080" height="70" /><text class="lane-label" x="70" y="484">GitHub</text></g>
 
         <!-- Passos -->
-        <g class="node step"><rect x="144" y="80" width="92" height="50" rx="8" /><text x="190" y="101">1 · Cria tarefa</text><text class="sub" x="190" y="117">título, descrição, goals</text></g>
-        <g class="node step"><rect x="249" y="155" width="92" height="50" rx="8" /><text x="295" y="176">2 · Pega a tarefa</text><text class="sub" x="295" y="192">New → Active</text></g>
+        <g class="node step"><rect x="144" y="80" width="92" height="50" rx="8" /><text x="190" y="101" data-en="1 · Create task">1 · Cria tarefa</text><text class="sub" x="190" y="117" data-en="title · goals">título, descrição, goals</text></g>
+        <g class="node step"><rect x="249" y="155" width="92" height="50" rx="8" /><text x="295" y="176" data-en="2 · Pick up task">2 · Pega a tarefa</text><text class="sub" x="295" y="192">New → Active</text></g>
         <g class="node step"><rect x="354" y="230" width="92" height="50" rx="8" /><text x="400" y="251">3 · Branch</text><text class="sub" x="400" y="267">feature/&lt;id&gt; · AB#id</text></g>
-        <g class="node step"><rect x="459" y="230" width="92" height="50" rx="8" /><text x="505" y="251">4 · Abre o PR</text><text class="sub" x="505" y="267">para a main</text></g>
-        <g class="node step"><rect x="564" y="305" width="92" height="50" rx="8" /><text x="610" y="326">5 · Build do PR</text><text class="sub" x="610" y="342">testes · imagens</text></g>
-        <g class="node step approve"><rect x="669" y="80" width="92" height="50" rx="8" /><text x="715" y="101">6 · Aprova o PR</text><text class="sub" x="715" y="117">review · Squash</text></g>
-        <g class="node step"><rect x="774" y="305" width="92" height="50" rx="8" /><text x="820" y="326">7 · CI/CD main</text><text class="sub" x="820" y="342">imagens no ACR</text></g>
-        <g class="node step"><rect x="879" y="380" width="92" height="50" rx="8" /><text x="925" y="398">8 · Deploy</text><text class="sub" x="925" y="413">dev → qa → prod</text><text class="sub" x="925" y="425">qa/prod aprovados</text></g>
-        <g class="node step"><rect x="879" y="455" width="92" height="50" rx="8" /><text x="925" y="476">9 · Espelho</text><text class="sub" x="925" y="492">histórico limpo</text></g>
-        <g class="node step done"><rect x="984" y="80" width="92" height="50" rx="8" /><text x="1030" y="101">10 · Testa</text><text class="sub" x="1030" y="117">Resolved → Closed</text></g>
+        <g class="node step"><rect x="459" y="230" width="92" height="50" rx="8" /><text x="505" y="251" data-en="4 · Open the PR">4 · Abre o PR</text><text class="sub" x="505" y="267" data-en="into main">para a main</text></g>
+        <g class="node step"><rect x="564" y="305" width="92" height="50" rx="8" /><text x="610" y="326" data-en="5 · PR build">5 · Build do PR</text><text class="sub" x="610" y="342" data-en="tests · images">testes · imagens</text></g>
+        <g class="node step approve"><rect x="669" y="80" width="92" height="50" rx="8" /><text x="715" y="101" data-en="6 · Approve PR">6 · Aprova o PR</text><text class="sub" x="715" y="117">review · Squash</text></g>
+        <g class="node step"><rect x="774" y="305" width="92" height="50" rx="8" /><text x="820" y="326">7 · CI/CD main</text><text class="sub" x="820" y="342" data-en="images to ACR">imagens no ACR</text></g>
+        <g class="node step"><rect x="879" y="380" width="92" height="50" rx="8" /><text x="925" y="398">8 · Deploy</text><text class="sub" x="925" y="413">dev → qa → prod</text><text class="sub" x="925" y="425" data-en="qa/prod approved">qa/prod aprovados</text></g>
+        <g class="node step"><rect x="879" y="455" width="92" height="50" rx="8" /><text x="925" y="476" data-en="9 · Mirror">9 · Espelho</text><text class="sub" x="925" y="492" data-en="clean history">histórico limpo</text></g>
+        <g class="node step done"><rect x="984" y="80" width="92" height="50" rx="8" /><text x="1030" y="101" data-en="10 · Test">10 · Testa</text><text class="sub" x="1030" y="117">Resolved → Closed</text></g>
 
         <!-- Setas -->
         <path class="edge-line strong" d="M236,105 H242.5 V180 H249" marker-end="url(#arrow-wf)" />
@@ -425,7 +548,7 @@
         <path class="edge-line strong" d="M971,405 H977.5 V105 H984" marker-end="url(#arrow-wf)" />
       </svg>
 
-      <ol class="legend">
+      <ol class="legend" lang="pt">
         <li><strong>Gestor / PO</strong> cria a tarefa no Azure Boards: título, descrição, goals e critérios de aceite. Estado <em>New</em>.</li>
         <li><strong>Dev</strong> assume a tarefa (estado <em>Active</em>).</li>
         <li>Cria a branch <code>feature/&lt;id&gt;-…</code> no Azure Repos; cada commit cita <code>AB#&lt;id&gt;</code>, ligando o código à tarefa.</li>
@@ -436,6 +559,18 @@
         <li>Deploy em <strong>dev</strong> automático; <strong>qa</strong> e <strong>prod</strong> com aprovação. Publicado: estado <em>Resolved</em>.</li>
         <li>Os fontes são espelhados no GitHub público, com o histórico limpo.</li>
         <li>Depois de testado no ambiente, a tarefa vai para <em>Closed</em>.</li>
+      </ol>
+      <ol class="legend" lang="en">
+        <li>The <strong>manager / PO</strong> creates the task in Azure Boards: title, description, goals and acceptance criteria. State <em>New</em>.</li>
+        <li>A <strong>dev</strong> picks up the task (state <em>Active</em>).</li>
+        <li>Creates the branch <code>feature/&lt;id&gt;-…</code> in Azure Repos; every commit mentions <code>AB#&lt;id&gt;</code>, linking the code to the task.</li>
+        <li>Opens the pull request into <code>main</code>.</li>
+        <li>The pipeline validates the PR: build, 116 tests and images (<code>main</code> policy: no green build, no merge).</li>
+        <li>The <strong>manager</strong> reviews and approves; the merge is a Squash and the branch is deleted.</li>
+        <li>On <code>main</code>, CI/CD builds the images tagged with the commit and pushes them to Azure Container Registry.</li>
+        <li>Deploy to <strong>dev</strong> is automatic; <strong>qa</strong> and <strong>prod</strong> need approval. Released: state <em>Resolved</em>.</li>
+        <li>The source is mirrored to public GitHub, with a clean history.</li>
+        <li>After it is tested in the environment, the task moves to <em>Closed</em>.</li>
       </ol>
     </div>
   </dialog>

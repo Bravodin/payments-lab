@@ -198,3 +198,10 @@ abbr { text-decoration: underline dotted; cursor: help; }
 .badge { font-size: .72rem; font-weight: 700; padding: .1rem .5rem; border-radius: 99px; white-space: nowrap; }
 .badge.live { background: #e3f5ec; color: var(--ok); }
 .badge.planned { background: #fff3d6; color: var(--warn); }
+
+/* Idioma (PT/EN): blocos com lang mostram só o idioma ativo. */
+:root:not(.en) [lang="en"], :root.en [lang="pt"] { display: none !important; }
+.lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.lang-switch button { border: 0; background: #fff; padding: .3rem .55rem; font-size: .78rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+.lang-switch button + button { border-left: 1px solid var(--line); }
+.lang-switch button.active { background: var(--primary); color: #fff; }

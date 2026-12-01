@@ -3,12 +3,20 @@
 
 const API = (window.PAYMENTS_LAB_CONFIG?.apiBaseUrl || "").replace(/\/$/, "");
 
+// ---------- idioma (PT/EN) ----------
+
+// Escolha lembrada no navegador; o padrão é português.
+let LANG = localStorage.getItem("lang") === "en" ? "en" : "pt";
+const tr = (pt, en) => (LANG === "en" ? en : pt);
+const locale = () => tr("pt-BR", "en-US");
+
 const PRODUCTS = [
-  { sku: "CAMISETA-P", name: "Camiseta", emoji: "👕", price: 59.90 },
-  { sku: "BONE", name: "Boné", emoji: "🧢", price: 39.90 },
-  { sku: "CANECA", name: "Caneca", emoji: "☕", price: 29.90 },
-  { sku: "ADESIVOS", name: "Adesivos", emoji: "✨", price: 9.90 }
+  { sku: "CAMISETA-P", name: ["Camiseta", "T-shirt"], emoji: "👕", price: 59.90 },
+  { sku: "BONE", name: ["Boné", "Cap"], emoji: "🧢", price: 39.90 },
+  { sku: "CANECA", name: ["Caneca", "Mug"], emoji: "☕", price: 29.90 },
+  { sku: "ADESIVOS", name: ["Adesivos", "Stickers"], emoji: "✨", price: 9.90 }
 ];
+const productName = (product) => tr(...product.name);
 
 const cart = new Map(); // sku -> quantidade
 
@@ -17,8 +25,39 @@ const customerId = localStorage.getItem("customerId") || crypto.randomUUID();
 localStorage.setItem("customerId", customerId);
 
 const $ = (id) => document.getElementById(id);
-const brl = (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// A API trabalha em reais (BRL); só o formato muda com o idioma.
+const brl = (value) => value.toLocaleString(locale(), { style: "currency", currency: "BRL" });
 const cents = (value) => Math.round(value * 100);
+
+// Troca os textos estáticos: data-en (texto), data-en-placeholder e os blocos lang="pt"/"en" (CSS).
+function applyLanguage() {
+  document.documentElement.classList.toggle("en", LANG === "en");
+  document.documentElement.lang = tr("pt-BR", "en");
+  document.title = tr("Lojinha · Payments Lab", "Store · Payments Lab");
+  for (const el of document.querySelectorAll("[data-en]")) {
+    if (el.dataset.pt === undefined) el.dataset.pt = el.textContent.trim();
+    el.textContent = tr(el.dataset.pt, el.dataset.en);
+  }
+  for (const el of document.querySelectorAll("[data-en-placeholder]")) {
+    if (el.dataset.ptPlaceholder === undefined) el.dataset.ptPlaceholder = el.placeholder;
+    el.placeholder = tr(el.dataset.ptPlaceholder, el.dataset.enPlaceholder);
+  }
+  for (const button of document.querySelectorAll("[data-set-lang]")) {
+    const active = button.dataset.setLang === LANG;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+  renderProducts();
+  renderCart();
+  updateToggleAllLabel();
+  renderApiStatus();
+}
+
+function setLanguage(lang) {
+  LANG = lang === "en" ? "en" : "pt";
+  localStorage.setItem("lang", LANG);
+  applyLanguage();
+}
 
 // ---------- vitrine e carrinho ----------
 
@@ -29,11 +68,11 @@ function renderProducts() {
     card.className = "product";
     card.innerHTML = `
       <div class="emoji">${product.emoji}</div>
-      <div class="name">${product.name}</div>
+      <div class="name">${productName(product)}</div>
       <div class="price">${brl(product.price)}</div>`;
     const add = document.createElement("button");
     add.className = "btn small";
-    add.textContent = "Adicionar";
+    add.textContent = tr("Adicionar", "Add to cart");
     add.onclick = () => { cart.set(product.sku, (cart.get(product.sku) || 0) + 1); renderCart(); };
     card.appendChild(add);
     $("products").appendChild(card);
@@ -43,7 +82,7 @@ function renderProducts() {
 function cartItems() {
   return [...cart.entries()].map(([sku, quantity]) => {
     const product = PRODUCTS.find((p) => p.sku === sku);
-    return { sku, quantity, unitPrice: product.price, name: product.name };
+    return { sku, quantity, unitPrice: product.price, name: productName(product) };
   });
 }
 
@@ -56,7 +95,7 @@ function renderCart() {
   const items = cartItems();
   $("cart-items").innerHTML = items.length
     ? items.map((i) => `<li><span>${i.quantity}× ${i.name}</span><span>${brl(i.unitPrice * i.quantity)}</span></li>`).join("")
-    : `<li class="empty">Carrinho vazio</li>`;
+    : `<li class="empty">${tr("Carrinho vazio", "Your cart is empty")}</li>`;
   $("cart-total").textContent = brl(cartTotal());
   const empty = items.length === 0;
   for (const id of ["buy", "demo-double", "demo-no-key"]) $(id).disabled = empty;
@@ -87,7 +126,7 @@ async function call(method, path, { body, key } = {}) {
     responseText = await response.text();
     data = responseText ? JSON.parse(responseText) : null;
   } catch (error) {
-    data = { detail: `Falha de rede: ${error.message}` };
+    data = { detail: `${tr("Falha de rede", "Network error")}: ${error.message}` };
     responseText = data.detail;
   }
 
@@ -117,11 +156,11 @@ function log({ method, path, key, status, orderId, ms, request, response }) {
 
   const row = document.createElement("tr");
   row.className = "entry";
-  row.title = "Clique para ver os detalhes";
+  row.title = tr("Clique para ver os detalhes", "Click to see the details");
   row.append(
-    cell(`▸ ${new Date().toLocaleTimeString("pt-BR")}`, "time"),
+    cell(`▸ ${new Date().toLocaleTimeString(locale())}`, "time"),
     cell(`${method} ${path}`, "mono call"),
-    cell(status ? String(status) : "erro", `s${String(status)[0]}`),
+    cell(status ? String(status) : tr("erro", "error"), `s${String(status)[0]}`),
     cell(String(ms)));
 
   const detail = document.createElement("tr");
@@ -157,11 +196,11 @@ function log({ method, path, key, status, orderId, ms, request, response }) {
 
   const ids = document.createElement("div");
   ids.className = "ids";
-  ids.append(field("Idempotency-Key", key), field("Pedido", orderId));
+  ids.append(field("Idempotency-Key", key), field(tr("Pedido", "Order"), orderId));
 
   const payloads = document.createElement("div");
   payloads.className = "payloads";
-  payloads.append(block("Request", request), block(`Response (${status || "erro"})`, response));
+  payloads.append(block("Request", request), block(`Response (${status || tr("erro", "error")})`, response));
 
   td.append(ids, payloads);
   detail.appendChild(td);
@@ -189,7 +228,7 @@ function logRows() {
 function updateToggleAllLabel() {
   const rows = logRows();
   const anyClosed = rows.some((row) => row.nextElementSibling.hidden);
-  $("toggle-all").textContent = rows.length && !anyClosed ? "Colapsar tudo" : "Expandir tudo";
+  $("toggle-all").textContent = rows.length && !anyClosed ? tr("Colapsar tudo", "Collapse all") : tr("Expandir tudo", "Expand all");
   $("toggle-all").disabled = rows.length === 0;
   $("clear-log").disabled = rows.length === 0;
 }
@@ -208,17 +247,16 @@ function showResult(html, bad = false) {
 
 // ---------- fluxo de compra ----------
 
-const STEPS = [
-  ["PendingPayment", "Pedido criado (Sales) e pagamento solicitado pelo Service Bus"],
-  ["Paid", "Pagamento aprovado (Payments) e pedido atualizado pela fila de resultados"]
-];
-
 function renderSteps(status) {
   const failed = status === "PaymentFailed";
+  const created = tr("Pedido criado (Sales) e pagamento solicitado pelo Service Bus",
+    "Order created (Sales) and payment requested through Service Bus");
+  const paid = tr("Pagamento aprovado (Payments) e pedido atualizado pela fila de resultados",
+    "Payment approved (Payments) and order updated from the results queue");
   return `<ul class="steps">
-    <li class="done">✔ ${STEPS[0][1]}</li>
+    <li class="done">✔ ${created}</li>
     <li class="${status === "Paid" ? "done" : failed ? "" : "now"}">
-      ${status === "Paid" ? "✔" : failed ? "✖" : "⏳"} ${failed ? "Pagamento recusado" : STEPS[1][1]}
+      ${status === "Paid" ? "✔" : failed ? "✖" : "⏳"} ${failed ? tr("Pagamento recusado", "Payment declined") : paid}
     </li>
   </ul>`;
 }
@@ -248,12 +286,12 @@ async function buy() {
   if (status === 201 || status === 200) {
     pendingKey = null;
     lastOrderId = data.id;
-    const header = `<div>Pedido <span class="mono">${data.id}</span> · ${brl(data.total)}</div>`;
+    const header = `<div>${tr("Pedido", "Order")} <span class="mono">${data.id}</span> · ${brl(data.total)}</div>`;
     cart.clear();
     renderCart();
     await followOrder(data.id, header);
   } else {
-    showResult(`<strong>Erro ${status}</strong><div>${data?.detail ?? "Tente de novo."}</div>`, true);
+    showResult(`<strong>${tr("Erro", "Error")} ${status}</strong><div>${data?.detail ?? tr("Tente de novo.", "Please try again.")}</div>`, true);
     $("buy").disabled = false;
   }
 }
@@ -264,22 +302,24 @@ async function burst(sameKey) {
   const key = crypto.randomUUID();
   const keys = Array.from({ length: 5 }, () => (sameKey ? key : crypto.randomUUID()));
 
-  showResult("Enviando 5 requisições ao mesmo tempo…");
+  showResult(tr("Enviando 5 requisições ao mesmo tempo…", "Sending 5 requests at the same time…"));
   const results = await Promise.all(keys.map((k) => call("POST", "/orders", { body, key: k })));
 
   const ids = [...new Set(results.map((r) => r.data?.id).filter(Boolean))];
   const codes = results.map((r) => r.status).join(", ");
   const title = sameKey
-    ? `Duplo clique com a MESMA Idempotency-Key`
-    : `Sem idempotência: uma chave diferente por clique`;
+    ? tr("Duplo clique com a MESMA Idempotency-Key", "Double click with the SAME Idempotency-Key")
+    : tr("Sem idempotência: uma chave diferente por clique", "No idempotency: a different key per click");
   const verdict = ids.length === 1
-    ? `<strong class="good">1 pedido</strong> criado (as outras 4 respostas devolvem o mesmo pedido)`
-    : `<strong class="bad-text">${ids.length} pedidos</strong> criados para o mesmo carrinho: o cliente seria cobrado ${ids.length} vezes`;
+    ? tr(`<strong class="good">1 pedido</strong> criado (as outras 4 respostas devolvem o mesmo pedido)`,
+      `<strong class="good">1 order</strong> created (the other 4 responses return the same order)`)
+    : tr(`<strong class="bad-text">${ids.length} pedidos</strong> criados para o mesmo carrinho: o cliente seria cobrado ${ids.length} vezes`,
+      `<strong class="bad-text">${ids.length} orders</strong> created for the same cart: the customer would be charged ${ids.length} times`);
 
   showResult(`<div><strong>${title}</strong></div>
-    <div>Respostas: <span class="mono">${codes}</span></div>
+    <div>${tr("Respostas", "Responses")}: <span class="mono">${codes}</span></div>
     <div>${verdict}</div>
-    <div class="hint">Pedidos: ${ids.map((id) => `<span class="mono">${id.slice(0, 8)}…</span>`).join(" ")}</div>`, ids.length > 1);
+    <div class="hint">${tr("Pedidos", "Orders")}: ${ids.map((id) => `<span class="mono">${id.slice(0, 8)}…</span>`).join(" ")}</div>`, ids.length > 1);
 }
 
 // ---------- chat de suporte (agente no Foundry, via API Management) ----------
@@ -303,21 +343,26 @@ async function sendChat(text) {
   chatMessage(text, "me");
   $("chat-input").value = "";
   $("chat-send").disabled = true;
-  const typing = chatMessage("digitando…", "bot typing");
+  const typing = chatMessage(tr("digitando…", "typing…"), "bot typing");
   try {
+    // lang: as mensagens fixas do API Management (erro, filtro) vêm no idioma da página.
+    // O agente responde no idioma em que o cliente escreveu.
+    const body = { message: text, lang: LANG };
+    if (previousResponseId) body.previousResponseId = previousResponseId;
     const response = await fetch(CHAT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(previousResponseId ? { message: text, previousResponseId } : { message: text }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(60000),
     });
     const data = await response.json();
     if (data.responseId) previousResponseId = data.responseId;
     typing.remove();
-    chatMessage(data.reply || "Não consegui responder agora.", "bot");
+    chatMessage(data.reply || tr("Não consegui responder agora.", "I couldn't answer right now."), "bot");
   } catch {
     typing.remove();
-    chatMessage("O atendimento virtual está indisponível agora. Tente de novo em instantes.", "bot error");
+    chatMessage(tr("O atendimento virtual está indisponível agora. Tente de novo em instantes.",
+      "The virtual assistant is unavailable right now. Please try again shortly."), "bot error");
   } finally {
     $("chat-send").disabled = false;
     $("chat-input").focus();
@@ -326,7 +371,8 @@ async function sendChat(text) {
 
 function openSupport() {
   if (!$("chat-messages").childElementCount) {
-    chatMessage("Olá! Sou o atendente virtual da lojinha. Me diga o número do pedido que eu consulto o status.", "bot");
+    chatMessage(tr("Olá! Sou o atendente virtual da lojinha. Me diga o número do pedido que eu consulto o status.",
+      "Hi! I'm the store's virtual assistant. Tell me your order number and I'll look up its status."), "bot");
   }
   $("chat-last-order").hidden = !lastOrderId;
   $("support").showModal();
@@ -343,13 +389,32 @@ function setEnvironmentOnline(online) {
   $("open-support").hidden = !online || !CHAT_URL;
 }
 
+// Estado da API guardado à parte, para o selo poder ser redesenhado ao trocar de idioma.
+let apiState = { kind: "checking" };
+
+function renderApiStatus() {
+  const { kind, detail } = apiState;
+  const text = {
+    checking: tr("verificando API…", "checking API…"),
+    unconfigured: tr("API não configurada (config.js)", "API not configured (config.js)"),
+    ok: `API online: ${detail}`,
+    problem: `${tr("API com problema", "API has a problem")}: ${detail}`,
+    down: tr("API indisponível", "API unavailable"),
+  }[kind];
+  $("api-status").textContent = text;
+  $("api-status").className = kind === "checking" ? "api" : kind === "ok" ? "api ok" : "api bad";
+}
+
+function setApiState(state) {
+  apiState = state;
+  renderApiStatus();
+}
+
 async function checkApi() {
-  $("api-status").textContent = "verificando API…";
-  $("api-status").className = "api";
+  setApiState({ kind: "checking" });
 
   if (!API) {
-    $("api-status").textContent = "API não configurada (config.js)";
-    $("api-status").className = "api bad";
+    setApiState({ kind: "unconfigured" });
     setEnvironmentOnline(false);
     return;
   }
@@ -358,14 +423,24 @@ async function checkApi() {
     // Sem resposta em 8 s = ambiente desligado (o gateway demoraria até desistir).
     const response = await fetch(`${API}/health/ready`, { signal: AbortSignal.timeout(8000) });
     const text = await response.text();
-    $("api-status").textContent = `API ${response.ok ? "online" : "com problema"}: ${text}`;
-    $("api-status").className = response.ok ? "api ok" : "api bad";
+    setApiState({ kind: response.ok ? "ok" : "problem", detail: text });
     setEnvironmentOnline(response.ok);
   } catch {
-    $("api-status").textContent = "API indisponível";
-    $("api-status").className = "api bad";
+    setApiState({ kind: "down" });
     setEnvironmentOnline(false);
   }
+}
+
+// Diálogos: abrir, fechar e fechar com clique fora da janela.
+for (const [open, dialog, close] of [
+  ["open-architecture", "architecture", "close-architecture"],
+  ["open-workflow", "workflow", "close-workflow"],
+  ["open-assistant", "assistant", "close-assistant"],
+  [null, "support", "close-support"],
+]) {
+  if (open) $(open).onclick = () => $(dialog).showModal();
+  $(close).onclick = () => $(dialog).close();
+  $(dialog).onclick = (event) => { if (event.target === $(dialog)) $(dialog).close(); };
 }
 
 $("retry").onclick = checkApi;
@@ -374,22 +449,12 @@ $("demo-double").onclick = () => burst(true);
 $("demo-no-key").onclick = () => burst(false);
 $("clear-log").onclick = () => { $("log").innerHTML = ""; updateToggleAllLabel(); };
 $("toggle-all").onclick = toggleAll;
-$("open-architecture").onclick = () => $("architecture").showModal();
-$("open-workflow").onclick = () => $("workflow").showModal();
-$("open-assistant").onclick = () => $("assistant").showModal();
-$("close-assistant").onclick = () => $("assistant").close();
-$("close-workflow").onclick = () => $("workflow").close();
-$("workflow").onclick = (event) => { if (event.target === $("workflow")) $("workflow").close(); };
-$("close-architecture").onclick = () => $("architecture").close();
 $("open-support").onclick = openSupport;
-$("close-support").onclick = () => $("support").close();
-$("support").onclick = (event) => { if (event.target === $("support")) $("support").close(); };
 $("chat-form").onsubmit = (event) => { event.preventDefault(); sendChat($("chat-input").value); };
-$("chat-last-order").onclick = () => sendChat(`Cadê meu pedido ${lastOrderId}?`);
-// Clique fora da janela também fecha.
-$("architecture").onclick = (event) => { if (event.target === $("architecture")) $("architecture").close(); };
+$("chat-last-order").onclick = () => sendChat(tr(`Cadê meu pedido ${lastOrderId}?`, `Where is my order ${lastOrderId}?`));
+for (const button of document.querySelectorAll("[data-set-lang]")) {
+  button.onclick = () => setLanguage(button.dataset.setLang);
+}
 
-renderProducts();
-renderCart();
-updateToggleAllLabel();
+applyLanguage();
 checkApi();
