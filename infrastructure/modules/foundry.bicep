@@ -115,6 +115,19 @@ resource automationAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' =
   }
 }
 
+@description('Object ID da identidade do API Management: o chat da lojinha conversa com os agentes por ela. Vazio = sem acesso.')
+param chatGatewayObjectId string = ''
+
+resource chatGatewayAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(chatGatewayObjectId)) {
+  scope: account
+  name: guid(account.id, chatGatewayObjectId, foundryUserRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', foundryUserRoleId)
+    principalId: chatGatewayObjectId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 output accountName string = account.name
 output projectName string = project.name
 output projectEndpoint string = 'https://${accountName}.services.ai.azure.com/api/projects/${project.name}'

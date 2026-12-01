@@ -28,6 +28,16 @@ ai/ask.sh payments-support "Cadê meu pedido 00000000-0000-0000-0000-00000000000
 
 O `ask.sh` mostra as tools que o agente chamou e os tokens gastos.
 
+## Chat na lojinha
+
+O botão **💬 Fale com o suporte** (https://lojinha.manuelbravo.com.br) conversa com o `payments-support`:
+
+```
+navegador → API Management /support/chat → agente no Foundry (identidade gerenciada do APIM)
+```
+
+A política (`infrastructure/modules/support-chat-policy.xml`) fixa o agente, aceita só `{ message, previousResponseId }` (até 500 caracteres), libera CORS só para a lojinha e devolve só `{ reply, responseId }`. O `responseId` encadeia a conversa (o agente lembra o pedido da mensagem anterior). Nenhuma chave ou token chega ao navegador.
+
 ## Avaliação (portão antes do ar)
 
 ```bash

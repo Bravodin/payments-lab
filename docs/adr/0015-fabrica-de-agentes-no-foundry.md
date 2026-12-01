@@ -36,5 +36,10 @@ observável), e o segundo agente deve sair bem mais rápido que o primeiro.
   separado, e o API Management vira o ponto para limites de chamada e auditoria por agente.
 - Instruções nunca usam dados reais como exemplo: no primeiro teste, o ID de um pedido real
   usado como exemplo foi repetido pelo agente a quem perguntou sem número.
-- Pendentes: avaliação automática no pipeline (work item 53), chat na lojinha (54), traces
-  do agente no App Insights (55) e o segundo agente pelo mesmo molde (56).
+- **Chat na lojinha (work item 54):** o API Management também é o gateway do chat
+  (`/support/chat`): chama o agente com a **identidade gerenciada do APIM** (papel Foundry
+  User), fixa o agente e limita a entrada. Escolhido no lugar de um serviço novo no AKS com
+  Workload Identity: mesmo princípio (nenhuma chave), sem código nem deploy a mais.
+  Limite conhecido: o APIM Consumption não tem limite de taxa por cliente; o teto de gasto é a
+  cota do modelo (50 mil tokens por minuto).
+- Pendentes: traces do agente no App Insights (55) e o segundo agente pelo mesmo molde (56).

@@ -39,6 +39,10 @@ resource apim 'Microsoft.ApiManagement/service@2023-05-01-preview' = if (!empty(
   name: 'apim-${namePrefix}-${suffix}'
   location: location
   tags: tags
+  // Identidade gerenciada: o APIM fala com o Foundry (chat de suporte) sem chave.
+  identity: {
+    type: 'SystemAssigned'
+  }
   sku: {
     // Consumption: paga por chamada (o primeiro milhão por mês é grátis), sobe em minutos.
     name: 'Consumption'
@@ -96,6 +100,7 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2023-05-01-pre
 }
 
 output apimName string = empty(backendUrl) ? '' : apim.name
+output apimPrincipalId string = empty(backendUrl) ? '' : apim!.identity.principalId
 output storefrontName string = storefront.name
 output storefrontUrl string = 'https://${storefront.properties.defaultHostname}'
 output apiUrl string = empty(backendUrl) ? '' : '${apim!.properties.gatewayUrl}/api'

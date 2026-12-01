@@ -12,6 +12,7 @@
   <header class="topbar">
     <div class="brand">🛒 Lojinha <span>Payments Lab</span></div>
     <div class="top-actions">
+      <button id="open-support" class="btn small primary" hidden>💬 Fale com o suporte</button>
       <button id="open-workflow" class="btn small">Fluxo de trabalho</button>
       <button id="open-architecture" class="btn small">Arquitetura</button>
       <div class="api" id="api-status" title="API">verificando API…</div>
@@ -227,6 +228,23 @@
         <div><dt>VNet</dt><dd>Virtual Network: rede privada na Azure, onde ficam o cluster, o banco e o cofre.</dd></div>
       </dl>
     </footer>
+  </dialog>
+
+  <!-- Chat de suporte: agente de IA no Microsoft Foundry, via API Management (sem token no navegador). -->
+  <dialog id="support" class="architecture support">
+    <header class="arch-header">
+      <h1>💬 Suporte</h1>
+      <button id="close-support" class="btn small">Fechar</button>
+    </header>
+    <div class="chat">
+      <p class="chat-note">Atendente virtual (IA, Microsoft Foundry): consulta pedidos pelo número; não cria nem cancela pedidos.</p>
+      <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+      <button id="chat-last-order" class="btn small" hidden>Perguntar do meu último pedido</button>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: Cadê meu pedido 00000000-0000-0000-0000-000000000000?" aria-label="Mensagem">
+        <button id="chat-send" class="btn primary" type="submit">Enviar</button>
+      </form>
+    </div>
   </dialog>
 
   <!-- Fluxo de trabalho: da tarefa no Boards até o work item fechado. -->

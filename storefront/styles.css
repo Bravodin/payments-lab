@@ -168,3 +168,18 @@ abbr { text-decoration: underline dotted; cursor: help; }
 .swimlane .state.done rect { fill: #e3f5ec; stroke: var(--ok); }
 .swimlane .state text { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--text); }
 .swimlane .state-line { stroke: #9aa3b5; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+
+/* Chat de suporte */
+.support { width: min(560px, 94vw); }
+.chat { display: flex; flex-direction: column; gap: .75rem; padding: 1rem 1.5rem 1.5rem; }
+.chat-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.chat-messages { display: flex; flex-direction: column; gap: .5rem; height: 340px; overflow-y: auto; padding: .75rem; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.chat-bubble { max-width: 85%; padding: .55rem .8rem; border-radius: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-bubble.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+.chat-bubble.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.chat-bubble.typing { color: var(--muted); font-style: italic; }
+.chat-bubble.error { border-color: var(--bad); color: var(--bad); }
+.chat-form { display: flex; gap: .5rem; }
+.chat-form input { flex: 1; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.chat-form .btn { width: auto; }
+#chat-last-order { align-self: flex-start; width: auto; }

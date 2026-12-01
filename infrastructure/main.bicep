@@ -97,6 +97,7 @@ module foundry 'modules/foundry.bicep' = if (deployAi) {
     developersObjectId: sqlEntraAdminObjectId
     developersPrincipalType: sqlEntraAdminType == 'Group' ? 'Group' : 'User'
     automationObjectId: pipelineObjectId
+    chatGatewayObjectId: workloadResources.outputs.apimPrincipalId
   }
 }
 
@@ -124,6 +125,19 @@ module workloadResources 'modules/workload.bicep' = {
     apiBackendUrl: apiBackendUrl
     apimPublisherEmail: apimPublisherEmail
     storefrontCustomDomain: storefrontCustomDomain
+  }
+}
+
+// Gateway da fábrica de agentes no API Management: tools dos agentes (/agents) e chat da lojinha
+// (/support/chat). Fica aqui porque precisa do APIM (workload) e do projeto do Foundry.
+module agentGateway 'modules/agent-gateway.bicep' = if (!empty(apiBackendUrl)) {
+  name: 'agent-gateway-${environment}'
+  scope: resourceGroup
+  params: {
+    apimName: workloadResources.outputs.apimName
+    backendUrl: apiBackendUrl
+    projectEndpoint: deployAi ? foundry!.outputs.projectEndpoint : ''
+    allowedOrigins: concat([workloadResources.outputs.storefrontUrl], empty(storefrontCustomDomain) ? [] : ['https://${storefrontCustomDomain}'])
   }
 }
 

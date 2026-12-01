@@ -151,14 +151,6 @@ module edge 'edge.bicep' = {
   }
 }
 
-// Rota própria das tools da fábrica de agentes no API Management.
-module agentGateway 'agent-gateway.bicep' = if (!empty(apiBackendUrl)) {
-  name: 'agent-gateway'
-  params: {
-    apimName: edge.outputs.apimName
-    backendUrl: apiBackendUrl
-  }
-}
 
 output vnetName string = network.outputs.vnetName
 output sqlServerFqdn string = sql.outputs.serverFqdn
@@ -176,3 +168,5 @@ output salesClientId string = identities.outputs.salesClientId
 output storefrontName string = edge.outputs.storefrontName
 output storefrontUrl string = edge.outputs.storefrontUrl
 output apiUrl string = edge.outputs.apiUrl
+output apimName string = edge.outputs.apimName
+output apimPrincipalId string = edge.outputs.apimPrincipalId

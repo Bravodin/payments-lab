@@ -1,0 +1,102 @@
+<!--
+  Chat de suporte da lojinha: o navegador manda { message, previousResponseId? } e recebe
+  { reply, responseId }. O API Management conversa com o agente no Foundry usando a própria
+  identidade gerenciada (Entra ID): nenhuma chave ou token chega ao navegador.
+  Os marcadores ORIGINS, PROJECT_ENDPOINT e AGENT_NAME (entre sublinhados duplos) são trocados pelo Bicep.
+-->
+<policies>
+  <inbound>
+    <base />
+    <cors allow-credentials="false">
+      <allowed-origins>__ORIGINS__</allowed-origins>
+      <allowed-methods>
+        <method>POST</method>
+      </allowed-methods>
+      <allowed-headers>
+        <header>Content-Type</header>
+      </allowed-headers>
+    </cors>
+    <!-- Entrada mínima e limitada: só o texto (até 500 caracteres) e o id da resposta anterior. -->
+    <set-variable name="request" value="@(context.Request.Body.As<JObject>(preserveContent: true))" />
+    <choose>
+      <when condition="@{
+        var body = (JObject)context.Variables["request"];
+        var message = (string)body?["message"];
+        var previous = (string)body?["previousResponseId"];
+        return string.IsNullOrWhiteSpace(message) || message.Length > 500
+          || (previous != null && !System.Text.RegularExpressions.Regex.IsMatch(previous, "^resp_[A-Za-z0-9]{10,100}$"));
+      }">
+        <return-response>
+          <set-status code="400" reason="Bad Request" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"reply": "Escreva uma mensagem de até 500 caracteres."}</set-body>
+        </return-response>
+      </when>
+    </choose>
+    <authentication-managed-identity resource="https://ai.azure.com" />
+    <set-backend-service base-url="__PROJECT_ENDPOINT__" />
+    <rewrite-uri template="/openai/v1/responses" copy-unmatched-params="false" />
+    <!-- O agente é fixo aqui: o navegador não escolhe agente, modelo nem ferramentas. -->
+    <set-body>@{
+      var body = (JObject)context.Variables["request"];
+      var request = new JObject(
+        new JProperty("agent_reference", new JObject(
+          new JProperty("type", "agent_reference"),
+          new JProperty("name", "__AGENT_NAME__"))),
+        new JProperty("input", (string)body["message"]));
+      var previous = (string)body["previousResponseId"];
+      if (!string.IsNullOrEmpty(previous)) { request["previous_response_id"] = previous; }
+      return request.ToString();
+    }</set-body>
+    <set-header name="Content-Type" exists-action="override">
+      <value>application/json</value>
+    </set-header>
+    <!-- O navegador pede resposta comprimida (gzip/br); o outbound precisa ler o JSON puro do Foundry. -->
+    <set-header name="Accept-Encoding" exists-action="delete" />
+    <!-- Nada do navegador segue para o Foundry além do corpo montado acima. -->
+    <set-header name="Cookie" exists-action="delete" />
+    <set-header name="Referer" exists-action="delete" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <!-- set-status/set-body (e não return-response): o fluxo segue e o CORS continua nos cabeçalhos. -->
+    <!-- Devolve só o texto e o id da resposta (para continuar a conversa); nada interno. -->
+    <choose>
+      <when condition="@(context.Response.StatusCode == 200)">
+        <set-body>@{
+          var response = context.Response.Body.As<JObject>();
+          var text = string.Join("\n", ((JArray)response["output"])
+            .Where(o => (string)o["type"] == "message")
+            .SelectMany(o => (JArray)o["content"])
+            .Select(c => (string)c["text"]));
+          return new JObject(
+            new JProperty("reply", text),
+            new JProperty("responseId", (string)response["id"])).ToString();
+        }</set-body>
+      </when>
+      <when condition="@(context.Response.StatusCode == 400 && context.Response.Body.As<string>(preserveContent: true).Contains("content management policy"))">
+        <!-- Filtro de conteúdo do Azure (Prompt Shields) bloqueou a mensagem. -->
+        <set-status code="200" reason="OK" />
+        <set-header name="Content-Type" exists-action="override">
+          <value>application/json</value>
+        </set-header>
+        <set-body>{"reply": "Não posso ajudar com essa mensagem. Posso consultar um pedido pelo número."}</set-body>
+      </when>
+      <otherwise>
+        <set-status code="503" reason="Service Unavailable" />
+        <set-header name="Content-Type" exists-action="override">
+          <value>application/json</value>
+        </set-header>
+        <set-body>{"reply": "O atendimento virtual está indisponível agora. Tente de novo em instantes."}</set-body>
+      </otherwise>
+    </choose>
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

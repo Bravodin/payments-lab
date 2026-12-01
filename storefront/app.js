@@ -238,6 +238,8 @@ async function followOrder(orderId, header) {
 // tentar de novo, reutiliza a MESMA chave (não gera outra compra).
 let pendingKey = null;
 
+let lastOrderId = null;
+
 async function buy() {
   $("buy").disabled = true;
   pendingKey = pendingKey || crypto.randomUUID();
@@ -245,6 +247,7 @@ async function buy() {
 
   if (status === 201 || status === 200) {
     pendingKey = null;
+    lastOrderId = data.id;
     const header = `<div>Pedido <span class="mono">${data.id}</span> · ${brl(data.total)}</div>`;
     cart.clear();
     renderCart();
@@ -279,6 +282,57 @@ async function burst(sameKey) {
     <div class="hint">Pedidos: ${ids.map((id) => `<span class="mono">${id.slice(0, 8)}…</span>`).join(" ")}</div>`, ids.length > 1);
 }
 
+// ---------- chat de suporte (agente no Foundry, via API Management) ----------
+
+// /api -> /support/chat no mesmo API Management.
+const CHAT_URL = API ? `${API.replace(/\/api$/, "")}/support/chat` : "";
+let previousResponseId = null;
+
+function chatMessage(text, who) {
+  const bubble = document.createElement("div");
+  bubble.className = `chat-bubble ${who}`;
+  bubble.textContent = text; // texto puro: nada vindo da IA vira HTML
+  $("chat-messages").append(bubble);
+  $("chat-messages").scrollTop = $("chat-messages").scrollHeight;
+  return bubble;
+}
+
+async function sendChat(text) {
+  text = text.trim();
+  if (!text) return;
+  chatMessage(text, "me");
+  $("chat-input").value = "";
+  $("chat-send").disabled = true;
+  const typing = chatMessage("digitando…", "bot typing");
+  try {
+    const response = await fetch(CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(previousResponseId ? { message: text, previousResponseId } : { message: text }),
+      signal: AbortSignal.timeout(60000),
+    });
+    const data = await response.json();
+    if (data.responseId) previousResponseId = data.responseId;
+    typing.remove();
+    chatMessage(data.reply || "Não consegui responder agora.", "bot");
+  } catch {
+    typing.remove();
+    chatMessage("O atendimento virtual está indisponível agora. Tente de novo em instantes.", "bot error");
+  } finally {
+    $("chat-send").disabled = false;
+    $("chat-input").focus();
+  }
+}
+
+function openSupport() {
+  if (!$("chat-messages").childElementCount) {
+    chatMessage("Olá! Sou o atendente virtual da lojinha. Me diga o número do pedido que eu consulto o status.", "bot");
+  }
+  $("chat-last-order").hidden = !lastOrderId;
+  $("support").showModal();
+  $("chat-input").focus();
+}
+
 // ---------- inicialização ----------
 
 // Página de "ambiente desligado": com o cluster parado (para economizar), a API não responde.
@@ -286,6 +340,7 @@ function setEnvironmentOnline(online) {
   $("sorry").hidden = online;
   $("store").hidden = !online;
   $("log-section").hidden = !online;
+  $("open-support").hidden = !online || !CHAT_URL;
 }
 
 async function checkApi() {
@@ -324,6 +379,11 @@ $("open-workflow").onclick = () => $("workflow").showModal();
 $("close-workflow").onclick = () => $("workflow").close();
 $("workflow").onclick = (event) => { if (event.target === $("workflow")) $("workflow").close(); };
 $("close-architecture").onclick = () => $("architecture").close();
+$("open-support").onclick = openSupport;
+$("close-support").onclick = () => $("support").close();
+$("support").onclick = (event) => { if (event.target === $("support")) $("support").close(); };
+$("chat-form").onsubmit = (event) => { event.preventDefault(); sendChat($("chat-input").value); };
+$("chat-last-order").onclick = () => sendChat(`Cadê meu pedido ${lastOrderId}?`);
 // Clique fora da janela também fecha.
 $("architecture").onclick = (event) => { if (event.target === $("architecture")) $("architecture").close(); };
 

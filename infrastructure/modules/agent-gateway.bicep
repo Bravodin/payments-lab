@@ -10,6 +10,15 @@ param apimName string
 @description('URL do ingress do AKS (ex.: http://1.2.3.4).')
 param backendUrl string
 
+@description('Endpoint do projeto do Foundry. Vazio = sem chat de suporte.')
+param projectEndpoint string = ''
+
+@description('Origens da lojinha liberadas no CORS do chat.')
+param allowedOrigins array = []
+
+@description('Agente que atende o chat da lojinha.')
+param supportAgentName string = 'payments-support'
+
 resource apim 'Microsoft.ApiManagement/service@2023-05-01-preview' existing = {
   name: apimName
 }
@@ -51,6 +60,43 @@ resource getOrderPolicy 'Microsoft.ApiManagement/service/apis/operations/policie
   properties: {
     format: 'rawxml'
     value: loadTextContent('agent-gateway-get-order.xml')
+  }
+}
+
+// Chat de suporte da lojinha: navegador -> APIM -> agente no Foundry, com a identidade
+// gerenciada do APIM (nenhum token no navegador). Ver support-chat-policy.xml.
+resource supportApi 'Microsoft.ApiManagement/service/apis@2023-05-01-preview' = if (!empty(projectEndpoint)) {
+  parent: apim
+  name: 'support'
+  properties: {
+    displayName: 'Payments Lab - chat de suporte'
+    path: 'support'
+    protocols: [
+      'https'
+    ]
+    serviceUrl: projectEndpoint
+    subscriptionRequired: false
+  }
+}
+
+resource chatOperation 'Microsoft.ApiManagement/service/apis/operations@2023-05-01-preview' = if (!empty(projectEndpoint)) {
+  parent: supportApi
+  name: 'chat'
+  properties: {
+    displayName: 'Conversar com o suporte'
+    method: 'POST'
+    urlTemplate: '/chat'
+  }
+}
+
+var origins = join(map(allowedOrigins, o => '<origin>${o}</origin>'), '')
+
+resource chatPolicy 'Microsoft.ApiManagement/service/apis/operations/policies@2023-05-01-preview' = if (!empty(projectEndpoint)) {
+  parent: chatOperation
+  name: 'policy'
+  properties: {
+    format: 'rawxml'
+    value: replace(replace(replace(loadTextContent('support-chat-policy.xml'), '__ORIGINS__', origins), '__PROJECT_ENDPOINT__', projectEndpoint), '__AGENT_NAME__', supportAgentName)
   }
 }
 
