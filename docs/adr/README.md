@@ -22,5 +22,6 @@ as alternativas e as consequências. Decisões não são apagadas: quando mudam,
 | [0014](0014-lojinha-estatica-com-api-management.md) | Lojinha estática no Static Web Apps, atrás do API Management | Aceita |
 | [0015](0015-fabrica-de-agentes-no-foundry.md) | Fábrica de agentes no Microsoft Foundry | Aceita |
 | [0016](0016-avaliacao-de-agentes-como-portao.md) | Avaliação automática como portão dos agentes | Aceita |
+| [0017](0017-analytics-star-schema-e-carga-incremental.md) | Analytics: star schema próprio, alimentado por carga incremental (ELT) | Aceita |
 
 Para uma decisão nova, copie [`0000-template.md`](0000-template.md) com o próximo número.

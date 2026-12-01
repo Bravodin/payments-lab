@@ -24,4 +24,21 @@ sqlcmd \
   --variables "ApiClientId=${API_CLIENT_ID}" \
   --input-file /app/grant-api-user.sql
 
+# Opcional (Analytics, ADR 0017): leitura das fontes, só SELECT nas tabelas listadas.
+#   SOURCE_GRANTS="Sales=dbo.Orders,dbo.OrderItems Payments=dbo.Payments"
+for grant in ${SOURCE_GRANTS:-}; do
+  database="${grant%%=*}"
+  tables="${grant#*=}"
+  echo "==> Leitura de ${database} para ${API_DB_USER}: ${tables}"
+  sqlcmd \
+    --server "tcp:${SQL_SERVER},1433" \
+    --database-name "${database}" \
+    --authentication-method ActiveDirectoryDefault \
+    --exit-on-error \
+    --variables "ApiUser=${API_DB_USER}" \
+    --variables "ApiClientId=${API_CLIENT_ID}" \
+    --variables "Tables=${tables}" \
+    --input-file /app/grant-source-reader.sql
+done
+
 echo "==> Concluído"

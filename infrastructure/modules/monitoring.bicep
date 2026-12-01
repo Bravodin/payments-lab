@@ -10,6 +10,9 @@ param apiPrincipalId string
 @description('Principal ID da identidade da Sales.Api (publica telemetria).')
 param salesPrincipalId string
 
+@description('Principal ID da identidade da Analytics.Api (publica telemetria).')
+param analyticsPrincipalId string
+
 @description('E-mail que recebe os alertas. Vazio = sem alertas.')
 param alertEmail string = ''
 
@@ -69,6 +72,16 @@ resource salesPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', monitoringMetricsPublisherRoleId)
     principalId: salesPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource analyticsPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(appInsights.id, analyticsPrincipalId, monitoringMetricsPublisherRoleId)
+  scope: appInsights
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', monitoringMetricsPublisherRoleId)
+    principalId: analyticsPrincipalId
     principalType: 'ServicePrincipal'
   }
 }

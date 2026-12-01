@@ -205,3 +205,6 @@ abbr { text-decoration: underline dotted; cursor: help; }
 .lang-switch button { border: 0; background: #fff; padding: .3rem .55rem; font-size: .78rem; font-weight: 700; color: var(--muted); cursor: pointer; }
 .lang-switch button + button { border-left: 1px solid var(--line); }
 .lang-switch button.active { background: var(--primary); color: #fff; }
+
+/* Link do dashboard no topo, com a mesma cara dos botões. */
+a.btn { display: inline-block; text-decoration: none; color: inherit; }

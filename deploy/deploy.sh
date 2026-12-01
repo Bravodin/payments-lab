@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy da plataforma num ambiente: migrations primeiro (Payments e Sales), depois as APIs.
+# Deploy da plataforma num ambiente: migrations primeiro (Payments, Sales e Analytics), depois as APIs.
 #   deploy/deploy.sh <dev|qa|prod> <tag da imagem (commit)>
 # Requer: az (logado), kubectl, envsubst.
 set -euo pipefail
@@ -42,10 +42,12 @@ NAMESPACE=payments
 SQL_DATABASE=Payments
 API_DB_USER="id-${WORKLOAD}-${ENVIRONMENT}-api"
 SALES_DB_USER="id-${WORKLOAD}-${ENVIRONMENT}-sales"
+ANALYTICS_DB_USER="id-${WORKLOAD}-${ENVIRONMENT}-analytics"
 ACR_LOGIN_SERVER="$(az_value acr list -g "$SHARED_RESOURCE_GROUP" --query '[0].loginServer')"
 SQL_SERVER="$(az_value sql server list -g "$RESOURCE_GROUP" --query '[0].fullyQualifiedDomainName')"
 API_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$API_DB_USER" --query clientId)"
 SALES_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$SALES_DB_USER" --query clientId)"
+ANALYTICS_CLIENT_ID="$(az_value identity show -g "$RESOURCE_GROUP" -n "$ANALYTICS_DB_USER" --query clientId)"
 MIGRATOR_CLIENT_ID="$(az_value identity show -g "$SHARED_RESOURCE_GROUP" -n "id-${WORKLOAD}-sql-migrator-${ENVIRONMENT}" --query clientId)"
 KEY_VAULT_URI="$(az_value keyvault list -g "$RESOURCE_GROUP" --query "[0].properties.vaultUri")"
 SERVICEBUS_NAME="$(az_value resource list -g "$RESOURCE_GROUP" --resource-type Microsoft.ServiceBus/namespaces --query '[0].name')"
@@ -53,10 +55,10 @@ SERVICEBUS_NAMESPACE="${SERVICEBUS_NAME}.servicebus.windows.net"
 # Não é segredo: o Application Insights só aceita telemetria autenticada pelo Entra.
 APPLICATIONINSIGHTS_CONNECTION_STRING="$(az_value resource show -g "$RESOURCE_GROUP" -n "appi-${WORKLOAD}-${ENVIRONMENT}" --resource-type Microsoft.Insights/components --query properties.ConnectionString)"
 export NAMESPACE IMAGE_TAG ACR_LOGIN_SERVER SQL_SERVER SQL_DATABASE API_DB_USER API_CLIENT_ID SALES_DB_USER SALES_CLIENT_ID \
-  MIGRATOR_CLIENT_ID KEY_VAULT_URI SERVICEBUS_NAMESPACE APPLICATIONINSIGHTS_CONNECTION_STRING
+  ANALYTICS_DB_USER ANALYTICS_CLIENT_ID MIGRATOR_CLIENT_ID KEY_VAULT_URI SERVICEBUS_NAMESPACE APPLICATIONINSIGHTS_CONNECTION_STRING
 
 # Só estas variáveis são substituídas nos manifests.
-VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${SALES_DB_USER} ${SALES_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI} ${SERVICEBUS_NAMESPACE} ${APPLICATIONINSIGHTS_CONNECTION_STRING}'
+VARS='${NAMESPACE} ${IMAGE_TAG} ${ACR_LOGIN_SERVER} ${SQL_SERVER} ${SQL_DATABASE} ${API_DB_USER} ${API_CLIENT_ID} ${SALES_DB_USER} ${SALES_CLIENT_ID} ${ANALYTICS_DB_USER} ${ANALYTICS_CLIENT_ID} ${MIGRATOR_CLIENT_ID} ${KEY_VAULT_URI} ${SERVICEBUS_NAMESPACE} ${APPLICATIONINSIGHTS_CONNECTION_STRING}'
 render() { envsubst "$VARS" < "$SCRIPT_DIR/k8s/$1"; }
 
 # Roda um Job de migrations e espera. Falhou = para o deploy (a versão anterior continua no ar).
@@ -113,9 +115,12 @@ render 10-service-accounts.yaml | kubectl apply -f -
 # Migrations das duas APIs antes de qualquer API nova subir.
 run_job payments-migrations 20-migrations-job.yaml
 run_job sales-migrations 40-sales-migrations-job.yaml
+# Analytics por último: dá SELECT nas tabelas de origem, que já precisam existir.
+run_job analytics-migrations 70-analytics-migrations-job.yaml
 
 deploy_api payments-api 30-payments-api.yaml
 deploy_api sales-api 50-sales-api.yaml
+deploy_api analytics-api 80-analytics-api.yaml
 
 log "Ingress"
 # O ingress antigo (só da Payments) foi substituído pelo "platform" (/orders e /payments).
@@ -128,4 +133,4 @@ for _ in $(seq 1 30); do
   [ -n "$ip" ] && break
   sleep 5
 done
-log "Deploy concluído: http://${ip:-<ip ainda sendo atribuído>}  (POST /orders, POST /payments, GET /health/ready)"
+log "Deploy concluído: http://${ip:-<ip ainda sendo atribuído>}  (POST /orders, POST /payments, GET /analytics/dashboard, GET /health/ready)"

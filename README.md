@@ -50,7 +50,12 @@ O foco são os problemas reais de pagamento, cada um com teste automatizado:
 - A Sales.Api roda no mesmo cluster (banco `Sales` próprio no mesmo Azure SQL) e as APIs
   conversam pelo **Azure Service Bus** (filas `payment-requests` e `payment-results`), com
   acesso só por identidade do Entra e papéis por fila.
-- Um IP público (ingress) para as duas APIs: `/orders` → Sales, `/payments` → Payments.
+- Um IP público (ingress) para as APIs: `/orders` → Sales, `/payments` → Payments,
+  `/analytics` → Analytics.
+- A **Analytics.Api** tem o próprio banco (`Analytics`, um **star schema**) e o alimenta com uma
+  **carga incremental** a cada 60 s, lendo Sales e Payments com uma identidade que só tem
+  `SELECT` nas tabelas de origem. Ela serve o **dashboard executivo** da lojinha
+  ([ADR 0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md)).
 
 ### Fluxo de um pedido (mensageria)
 
@@ -128,6 +133,9 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | [0012](docs/adr/0012-observabilidade-com-opentelemetry.md) | Observabilidade com OpenTelemetry e Application Insights |
 | [0013](docs/adr/0013-service-bus-basic-com-acesso-so-por-identidade.md) | Service Bus Basic com acesso só por identidade |
 | [0014](docs/adr/0014-lojinha-estatica-com-api-management.md) | Lojinha estática no Static Web Apps, atrás do API Management |
+| [0015](docs/adr/0015-fabrica-de-agentes-no-foundry.md) | Fábrica de agentes no Microsoft Foundry |
+| [0016](docs/adr/0016-avaliacao-de-agentes-como-portao.md) | Avaliação automática como portão dos agentes |
+| [0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md) | Analytics: star schema próprio, alimentado por carga incremental (ELT) |
 
 ## Estrutura do repositório
 
@@ -148,6 +156,7 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 │   ├── Payments.Tests/               unidade, HTTP, SQL e Service Bus reais (Testcontainers)
 │   └── Sales.Tests/
 ├── docs/adr/                         decisões de arquitetura (ADR)
+├── docs/analytics/metricas.md        definição de cada métrica do dashboard executivo
 ├── infrastructure/                   Bicep (rede, SQL, Key Vault, AKS, ACR) e pipeline de infra
 ├── docs/postman/                     collection do Postman/Insomnia com todas as operações
 ├── storefront/                       lojinha (HTML + JavaScript) publicada no Static Web Apps
@@ -181,21 +190,27 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | 51 | Observabilidade: OpenTelemetry, Application Insights, trace de ponta a ponta, painel e alerta |
 | 52 | Service Bus no Azure e Sales.Api no AKS (tudo na nuvem) |
 | 53 | Lojinha (Static Web Apps) e API Management (HTTPS e CORS) |
+| 63 | Analytics: star schema, carga incremental e dashboard executivo na lojinha |
 
 **Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
 
 ## Testes
 
-**116 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
+**133 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
 (2 a 3 minutos, porque sobem SQL Server e Service Bus reais).
 
-| Tipo | Payments | Sales | Total | O que prova |
-|---|---|---|---|---|
-| **Unidade** | 37 | 20 | **57** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente) e continuidade do trace |
-| **HTTP** (API em memória) | 15 | 20 | **35** | idempotência (`201` × `200`), `422` e `400`, 20 requisições simultâneas com a mesma chave, health checks, chave do Key Vault, pedido gravando a mensagem no outbox |
-| **Integração** (Testcontainers) | 13 | 11 | **24** | o que só um banco e um broker de verdade garantem (detalhes abaixo) |
-| **Total** | **65** | **51** | **116** | |
+| Tipo | Payments | Sales | Analytics | Total | O que prova |
+|---|---|---|---|---|---|
+| **Unidade** | 37 | 20 | 5 | **62** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente), continuidade do trace e o histórico sintético (determinístico e coerente) |
+| **HTTP** (API em memória) | 15 | 20 | 1 | **36** | idempotência (`201` × `200`), `422` e `400`, 20 requisições simultâneas com a mesma chave, health checks, chave do Key Vault, pedido gravando a mensagem no outbox, JSON do dashboard |
+| **Integração** (Testcontainers) | 13 | 11 | 11 | **35** | o que só um banco e um broker de verdade garantem (detalhes abaixo) |
+| **Total** | **65** | **51** | **17** | **133** | |
+
+Os testes do Analytics sobem um SQL Server com as **migrations reais de Sales e Payments**
+(as fontes) e provam a carga incremental (lotes, só o que mudou, rodar de novo não duplica,
+`Unknown` resolvido continua marcado, uma carga por vez) e cada métrica do dashboard sobre
+dados conhecidos, inclusive as checagens de qualidade.
 
 Os testes de integração rodam contra **SQL Server** e o **emulador do Service Bus** reais,
 com as migrations do projeto aplicadas ([ADR 0011](docs/adr/0011-testes-com-dependencias-reais.md)):
@@ -260,6 +275,31 @@ para mudar a lojinha, edite `storefront/` e publique de novo.
 
 Para testar, abra o endereço com o ambiente ligado. Com o cluster desligado, a lojinha mostra
 a página de ambiente desligado (o resto continua no ar, sem custo).
+
+## Dashboard executivo (dados)
+
+**https://lojinha.manuelbravo.com.br/dashboard.html** (botão *📊 Dashboard executivo* na lojinha)
+
+```
+ Sales (Orders, OrderItems) ─┐  carga incremental a cada 60 s:      ┌ Analytics (star schema) ┐
+                             ├─ rowversion + MIN_ACTIVE_ROWVERSION, ─► dw.FactOrder/Line       ├─► GET /analytics/dashboard ─► APIM ─► painel
+ Payments (Payments) ────────┘  MERGE idempotente, sp_getapplock    │ dw.FactPayment, DimDate │
+                                                                    └ etl.Watermark, etl.Run  ┘
+```
+
+- **KPIs com o período anterior:** TPV, pedidos pagos, ticket médio, conversão, aprovação,
+  tempo até pagar (p50/p95), clientes únicos e cancelamento, mais um resumo em uma frase.
+- **Gráficos:** TPV diário com a taxa de aprovação, funil, produtos, média por dia da semana,
+  status e reconciliação (pagamentos que ficaram `Unknown` e foram resolvidos).
+- **Qualidade e origem dos dados:** frescor de cada fonte, completude (origem × warehouse) e
+  consistência entre pedidos e pagamentos.
+- **Definições** de cada métrica na tela e em [`docs/analytics/metricas.md`](docs/analytics/metricas.md).
+- **Histórico sintético:** 90 dias gerados para a demonstração, **só no warehouse** e marcados
+  (`IsSynthetic`); a chave na tela mostra só os pedidos reais. Um pedido feito na lojinha aparece
+  no painel em até um minuto.
+
+Decisões e alternativas (consulta direta, Service Bus, CDC, Fabric) no
+[ADR 0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md).
 
 ## Testar na nuvem (Postman / Insomnia)
 

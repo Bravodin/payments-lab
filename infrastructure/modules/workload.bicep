@@ -121,6 +121,7 @@ module monitoring 'monitoring.bicep' = {
     namePrefix: namePrefix
     apiPrincipalId: identities.outputs.apiPrincipalId
     salesPrincipalId: identities.outputs.salesPrincipalId
+    analyticsPrincipalId: identities.outputs.analyticsPrincipalId
     alertEmail: alertEmail
     tags: tags
   }
@@ -165,6 +166,8 @@ output appInsightsName string = monitoring.outputs.appInsightsName
 output serviceBusName string = serviceBus.outputs.name
 output serviceBusNamespace string = serviceBus.outputs.fullyQualifiedNamespace
 output salesClientId string = identities.outputs.salesClientId
+output analyticsClientId string = identities.outputs.analyticsClientId
+output analyticsDatabaseName string = sql.outputs.analyticsDatabaseName
 output storefrontName string = edge.outputs.storefrontName
 output storefrontUrl string = edge.outputs.storefrontUrl
 output apiUrl string = edge.outputs.apiUrl

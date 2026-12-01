@@ -144,6 +144,12 @@ stages:
         timeoutInMinutes: 25
         strategy:
           matrix:
+            analytics:
+              dockerfile: src/Analytics.Api/Dockerfile
+              image: analytics-api
+            analytics_migrations:
+              dockerfile: src/Analytics.Api/Dockerfile.migrations
+              image: analytics-migrations
             payments:
               dockerfile: src/Payments.Api/Dockerfile
               image: payments-api
@@ -196,7 +202,7 @@ stages:
         condition: and(succeeded(), eq(variables.isMain, true))
         jobs:
           - deployment: deploy
-            displayName: Deploy Payments.Api (${{ env }})
+            displayName: Deploy das APIs (${{ env }})
             environment: payments-${{ env }}
             timeoutInMinutes: 30
             strategy:

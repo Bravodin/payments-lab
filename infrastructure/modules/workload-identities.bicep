@@ -44,6 +44,27 @@ module salesCredential 'federated-credential.bicep' = {
   }
 }
 
+// Analytics.Api: escreve no banco Analytics e só lê (SELECT) as tabelas de origem.
+resource analyticsIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-${namePrefix}-analytics'
+  location: location
+  tags: tags
+}
+
+module analyticsCredential 'federated-credential.bicep' = {
+  name: 'fic-analytics'
+  params: {
+    identityName: analyticsIdentity.name
+    name: 'aks-${namePrefix}'
+    issuerUrl: oidcIssuerUrl
+    namespace: namespace
+    serviceAccount: 'analytics-api'
+  }
+  dependsOn: [
+    salesCredential
+  ]
+}
+
 var migratorIdentityName = 'id-${workload}-sql-migrator-${environment}'
 
 module migratorCredential 'federated-credential.bicep' = {
@@ -70,3 +91,7 @@ output migratorClientId string = migratorIdentity.properties.clientId
 output salesIdentityName string = salesIdentity.name
 output salesClientId string = salesIdentity.properties.clientId
 output salesPrincipalId string = salesIdentity.properties.principalId
+output analyticsIdentityName string = analyticsIdentity.name
+output analyticsClientId string = analyticsIdentity.properties.clientId
+output analyticsPrincipalId string = analyticsIdentity.properties.principalId
+

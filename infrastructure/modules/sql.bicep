@@ -121,6 +121,28 @@ resource salesDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
   }
 }
 
+// Warehouse do Analytics (ADR 0017): banco próprio, alimentado pela carga a partir de
+// Sales e Payments. Mesmo SKU serverless: pausa sozinho quando ninguém consulta.
+resource analyticsDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
+  parent: sqlServer
+  name: 'Analytics'
+  location: location
+  tags: tags
+  sku: {
+    name: 'GP_S_Gen5'
+    tier: 'GeneralPurpose'
+    family: 'Gen5'
+    capacity: maxVCores
+  }
+  properties: {
+    autoPauseDelay: autoPauseDelayMinutes
+    minCapacity: json('0.5')
+    maxSizeBytes: 34359738368 // 32 GB
+    zoneRedundant: false
+    requestedBackupStorageRedundancy: 'Local'
+  }
+}
+
 resource privateDnsZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   name: privateDnsZoneName
   location: 'global'
@@ -182,3 +204,4 @@ output serverName string = sqlServer.name
 output serverFqdn string = sqlServer.properties.fullyQualifiedDomainName
 output databaseName string = database.name
 output salesDatabaseName string = salesDatabase.name
+output analyticsDatabaseName string = analyticsDatabase.name

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard executivo · Payments Lab</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script>
+    if (localStorage.getItem("lang") === "en") document.documentElement.classList.add("en");
+  </script>
+  <script src="config.js"></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📊 <span data-en="Executive dashboard">Dashboard executivo</span> <small>Payments Lab</small></div>
+    <nav class="controls" aria-label="Filtros">
+      <div class="segmented" role="group" aria-label="Período" data-en-aria="Period">
+        <button type="button" data-days="7" data-en="7 days">7 dias</button>
+        <button type="button" data-days="30" data-en="30 days">30 dias</button>
+        <button type="button" data-days="90" data-en="90 days">90 dias</button>
+      </div>
+      <label class="switch" title="Histórico gerado para a demonstração (IsSynthetic). Desligado = só pedidos reais da lojinha."
+             data-en-title="History generated for the demo (IsSynthetic). Off = only real store orders.">
+        <input type="checkbox" id="synthetic" checked>
+        <span data-en="Include synthetic history">Incluir histórico sintético</span>
+      </label>
+      <span class="fresh" id="fresh">…</span>
+      <a class="btn" href="index.html" data-en="← Store">← Lojinha</a>
+      <div class="lang-switch" role="group" aria-label="Idioma / Language">
+        <button type="button" data-set-lang="pt">PT</button>
+        <button type="button" data-set-lang="en">EN</button>
+      </div>
+    </nav>
+  </header>
+
+  <section id="offline" class="offline" hidden>
+    <div class="offline-card">
+      <div class="offline-icon">🔌</div>
+      <h1 data-en="The analytics environment is off">Ambiente de analytics desligado</h1>
+      <p data-en="Talk to the administrator to see the live data.">Converse com o administrador para ver os dados ao vivo.</p>
+    </div>
+  </section>
+
+  <main id="main">
+    <!-- Resumo em uma frase, gerado a partir dos números (o que um executivo lê primeiro). -->
+    <p class="headline" id="headline"></p>
+
+    <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+    <section class="grid">
+      <article class="card wide">
+        <header>
+          <h2 data-en="Daily paid volume (TPV) and approval rate">Volume pago por dia (TPV) e taxa de aprovação</h2>
+          <div class="legend"><span class="sw bar"></span><span data-en="TPV">TPV</span>
+            <span class="sw line"></span><span data-en="Approval">Aprovação</span></div>
+        </header>
+        <div class="chart" id="chart-daily"></div>
+      </article>
+
+      <article class="card">
+        <header><h2 data-en="Conversion funnel">Funil de conversão</h2></header>
+        <div id="chart-funnel"></div>
+      </article>
+
+      <article class="card">
+        <header><h2 data-en="Top products (paid revenue)">Produtos que mais vendem (receita paga)</h2></header>
+        <div id="chart-products"></div>
+      </article>
+
+      <article class="card">
+        <header><h2 data-en="Average per weekday">Média por dia da semana</h2></header>
+        <div class="chart" id="chart-weekdays"></div>
+      </article>
+
+      <article class="card">
+        <header><h2 data-en="Orders by status">Pedidos por status</h2></header>
+        <div id="chart-status"></div>
+        <div class="reconcile" id="reconcile"></div>
+      </article>
+
+      <article class="card wide quality">
+        <header>
+          <h2 data-en="Data quality and lineage">Qualidade e origem dos dados</h2>
+        </header>
+        <div class="lineage">
+          <span class="node" data-en="Sales DB (orders)">Banco Sales (pedidos)</span>
+          <span class="node" data-en="Payments DB">Banco Payments</span>
+          <span class="arrow">→</span>
+          <span class="node strong" data-en="Incremental ELT (rowversion, MERGE)">Carga incremental (rowversion, MERGE)</span>
+          <span class="arrow">→</span>
+          <span class="node strong" data-en="Analytics DB (star schema)">Banco Analytics (star schema)</span>
+          <span class="arrow">→</span>
+          <span class="node" data-en="GET /analytics/dashboard">GET /analytics/dashboard</span>
+        </div>
+        <div class="quality-grid">
+          <table class="sources" id="sources"></table>
+          <ul class="checks" id="checks"></ul>
+        </div>
+        <p class="note" id="synthetic-note"></p>
+      </article>
+
+      <article class="card wide">
+        <header><h2 data-en="Metric definitions">Definição das métricas</h2></header>
+        <dl class="glossary" id="glossary"></dl>
+      </article>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+</body>
+</html>

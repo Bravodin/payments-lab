@@ -1,0 +1,106 @@
+# Analytics.Api (ADR 0017): carga incremental Sales/Payments -> warehouse e GET /analytics/dashboard.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics-api
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: analytics-api
+spec:
+  # 1 réplica basta para um painel de leitura. Mais réplicas também seriam seguras:
+  # a carga usa uma trava no SQL (sp_getapplock) e roda numa réplica por vez.
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: analytics-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: analytics-api
+        app.kubernetes.io/version: "${IMAGE_TAG}"
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: analytics-api
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: ${ACR_LOGIN_SERVER}/analytics-api:${IMAGE_TAG}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+              value: "${APPLICATIONINSIGHTS_CONNECTION_STRING}"
+            # Carga a cada 60 s e 90 dias de histórico sintético (IsSynthetic) para a demonstração.
+            - name: Elt__IntervalSeconds
+              value: "60"
+            - name: Elt__SyntheticHistoryDays
+              value: "90"
+            # Login pelo Entra com o token do Workload Identity: sem senha. Warehouse com
+            # leitura e escrita; Sales e Payments só com SELECT nas tabelas de origem.
+            - name: ConnectionStrings__Analytics
+              value: "Server=tcp:${SQL_SERVER},1433;Database=Analytics;Authentication=Active Directory Default;Encrypt=True;Connect Timeout=30"
+            - name: ConnectionStrings__Sales
+              value: "Server=tcp:${SQL_SERVER},1433;Database=Sales;Authentication=Active Directory Default;Encrypt=True;Connect Timeout=30"
+            - name: ConnectionStrings__Payments
+              value: "Server=tcp:${SQL_SERVER},1433;Database=Payments;Authentication=Active Directory Default;Encrypt=True;Connect Timeout=30"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics-api
+  namespace: ${NAMESPACE}
+spec:
+  selector:
+    app.kubernetes.io/name: analytics-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

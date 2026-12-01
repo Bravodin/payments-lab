@@ -1,0 +1,58 @@
+# Migrations do banco Analytics (warehouse), usuário da Analytics.Api e a leitura das fontes:
+# só SELECT em Sales (Orders, OrderItems) e Payments (Payments). Mesmo mecanismo dos outros Jobs.
+# Roda antes da API; se falhar, o deploy para e a versão anterior continua no ar.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: analytics-migrations
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: analytics-migrations
+    app.kubernetes.io/version: "${IMAGE_TAG}"
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: analytics-migrations
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: payments-migrator
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrations
+          image: ${ACR_LOGIN_SERVER}/analytics-migrations:${IMAGE_TAG}
+          env:
+            - name: SQL_SERVER
+              value: "${SQL_SERVER}"
+            - name: SQL_DATABASE
+              value: "Analytics"
+            - name: API_DB_USER
+              value: "${ANALYTICS_DB_USER}"
+            - name: API_CLIENT_ID
+              value: "${ANALYTICS_CLIENT_ID}"
+            - name: SOURCE_GRANTS
+              value: "Sales=dbo.Orders,dbo.OrderItems Payments=dbo.Payments"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

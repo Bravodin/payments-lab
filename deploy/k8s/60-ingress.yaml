@@ -18,6 +18,13 @@ spec:
                 name: sales-api
                 port:
                   name: http
+          - path: /analytics
+            pathType: Prefix
+            backend:
+              service:
+                name: analytics-api
+                port:
+                  name: http
           - path: /payments
             pathType: Prefix
             backend:
