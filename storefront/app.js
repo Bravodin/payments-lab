@@ -376,6 +376,8 @@ $("clear-log").onclick = () => { $("log").innerHTML = ""; updateToggleAllLabel()
 $("toggle-all").onclick = toggleAll;
 $("open-architecture").onclick = () => $("architecture").showModal();
 $("open-workflow").onclick = () => $("workflow").showModal();
+$("open-assistant").onclick = () => $("assistant").showModal();
+$("close-assistant").onclick = () => $("assistant").close();
 $("close-workflow").onclick = () => $("workflow").close();
 $("workflow").onclick = (event) => { if (event.target === $("workflow")) $("workflow").close(); };
 $("close-architecture").onclick = () => $("architecture").close();

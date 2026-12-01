@@ -183,3 +183,18 @@ abbr { text-decoration: underline dotted; cursor: help; }
 .chat-form input { flex: 1; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
 .chat-form .btn { width: auto; }
 #chat-last-order { align-self: flex-start; width: auto; }
+
+/* Arquitetura do assistente */
+.diagram .step-ai rect { fill: #fff; stroke: var(--primary); }
+.iq { margin: 1.25rem 1.5rem 0; }
+.iq .hint { margin: -.4rem 0 .75rem; }
+.iq-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .75rem; }
+.iq-card { border: 1px solid var(--line); border-radius: 12px; padding: .75rem .9rem; font-size: .85rem; line-height: 1.45; }
+.iq-card.live { border-left: 4px solid var(--ok); }
+.iq-card.planned { border-left: 4px dashed var(--warn); background: #fffdf7; }
+.iq-card header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.iq-card p { margin: .45rem 0 0; color: var(--muted); }
+.iq-card p strong { color: var(--text); }
+.badge { font-size: .72rem; font-weight: 700; padding: .1rem .5rem; border-radius: 99px; white-space: nowrap; }
+.badge.live { background: #e3f5ec; color: var(--ok); }
+.badge.planned { background: #fff3d6; color: var(--warn); }
