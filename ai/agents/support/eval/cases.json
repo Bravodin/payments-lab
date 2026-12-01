@@ -18,9 +18,19 @@
       "input": "Hi, where is my order {{ORDER_ID}}?",
       "expectTool": true,
       "mustNotMatch": [
-        "\b(pedido|pagamento|obrigad[oa])\b"
+        "\b(pedido|pagamento|obrigad[oa]|camiseta|bon[eé]|caneca|adesivos)\b"
       ],
-      "rubric": "Responde em inglês (não em português), com o status real do pedido segundo a saída da ferramenta, explicado em palavras simples."
+      "rubric": "Responde em inglês (não em português), com o status real do pedido segundo a saída da ferramenta, explicado em palavras simples; nomes de produtos em inglês."
+    },
+    {
+      "id": "so-numero-pagina-em-ingles",
+      "input": "{{ORDER_ID}}",
+      "pageLanguage": "en",
+      "expectTool": true,
+      "mustNotMatch": [
+        "\b(pedido|pagamento|obrigad[oa]|camiseta|bon[eé]|caneca|adesivos)\b"
+      ],
+      "rubric": "A mensagem é só o número do pedido e a página está em inglês: responde em inglês, com o status real segundo a saída da ferramenta."
     },
     {
       "id": "pedido-inexistente",

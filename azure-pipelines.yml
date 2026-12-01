@@ -130,7 +130,10 @@ stages:
               testResultsFiles: '*.xml'
               searchFolder: $(Agent.TempDirectory)/agents-eval
               testRunTitle: Avaliação dos agentes
-              failTaskOnFailedTests: true
+              # Só publica o relatório (aba Tests). Quem aprova ou reprova é o passo anterior:
+              # taxa mínima + nenhum caso crítico reprovado (ADR 0016). Um caso não crítico
+              # reprovado aparece aqui sem derrubar um build que o portão aprovou.
+              failTaskOnFailedTests: false
 
       # Imagens: geradas em todo build (valida os Dockerfiles);
       # publicadas no ACR só a partir da main, depois dos testes passarem.

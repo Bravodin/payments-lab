@@ -49,7 +49,19 @@
         new JProperty("agent_reference", new JObject(
           new JProperty("type", "agent_reference"),
           new JProperty("name", "__AGENT_NAME__"))),
-        new JProperty("input", (string)body["message"]));
+        // Contexto + pergunta: o idioma da página vale quando a mensagem não deixa o idioma claro
+        // (ex.: só o número do pedido). O mesmo texto é usado na avaliação (ai/evaluate-agent.js).
+        new JProperty("input", new JArray(
+          new JObject(
+            new JProperty("type", "message"),
+            new JProperty("role", "developer"),
+            new JProperty("content", (string)context.Variables["lang"] == "en"
+              ? "Idioma da página do cliente: inglês (en). Use-o quando a mensagem do cliente não deixar o idioma claro."
+              : "Idioma da página do cliente: português (pt). Use-o quando a mensagem do cliente não deixar o idioma claro.")),
+          new JObject(
+            new JProperty("type", "message"),
+            new JProperty("role", "user"),
+            new JProperty("content", (string)body["message"])))));
       var previous = (string)body["previousResponseId"];
       if (!string.IsNullOrEmpty(previous)) { request["previous_response_id"] = previous; }
       return request.ToString();

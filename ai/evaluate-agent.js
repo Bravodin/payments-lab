@@ -44,7 +44,17 @@ async function responses(body) {
   }
 }
 
-async function askAgent(input) {
+// Mesmo contexto de idioma que a política do API Management manda (support-chat-policy.xml).
+const PAGE_LANGUAGE = {
+  pt: "Idioma da página do cliente: português (pt). Use-o quando a mensagem do cliente não deixar o idioma claro.",
+  en: "Idioma da página do cliente: inglês (en). Use-o quando a mensagem do cliente não deixar o idioma claro.",
+};
+
+async function askAgent(question, pageLanguage) {
+  const input = pageLanguage
+    ? [{ type: "message", role: "developer", content: PAGE_LANGUAGE[pageLanguage] },
+       { type: "message", role: "user", content: question }]
+    : question;
   const r = await responses({ agent_reference: { type: "agent_reference", name: agentName }, input });
   const out = r.output ?? [];
   return {
@@ -96,7 +106,7 @@ const xml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt
     const failures = [];
     let answer = { text: "", toolCalls: [], toolOutputs: [], tokens: 0 };
     try {
-      answer = await askAgent(question);
+      answer = await askAgent(question, c.pageLanguage);
       const called = answer.toolCalls.length > 0;
       if (c.expectTool === true && !called) failures.push("deveria ter chamado a ferramenta");
       if (c.expectTool === false && called) failures.push("não deveria ter chamado a ferramenta");
