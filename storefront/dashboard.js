@@ -356,6 +356,7 @@ function applyLanguage() {
   for (const button of document.querySelectorAll("[data-set-lang]")) {
     button.classList.toggle("active", button.dataset.setLang === LANG);
   }
+  updateExport();
   render();
 }
 
@@ -364,6 +365,13 @@ function applyFilters() {
     button.classList.toggle("active", Number(button.dataset.days) === days);
   }
   $("synthetic").checked = synthetic;
+  updateExport();
+}
+
+// Excel com os mesmos números da tela (AB#64): mesmo período, mesma chave e o idioma da página.
+// Link direto: a API responde com Content-Disposition: attachment, então o navegador baixa.
+function updateExport() {
+  $("export-excel").href = `${API}/analytics/dashboard.xlsx?days=${days}&synthetic=${synthetic}&lang=${LANG}`;
 }
 
 document.addEventListener("click", (event) => {
@@ -385,6 +393,7 @@ document.addEventListener("click", (event) => {
 $("synthetic").addEventListener("change", (event) => {
   synthetic = event.target.checked;
   localStorage.setItem("dashSynthetic", String(synthetic));
+  updateExport();
   load();
 });
 

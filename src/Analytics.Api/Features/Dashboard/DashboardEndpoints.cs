@@ -7,6 +7,8 @@ public static class DashboardEndpoints
         // Só leitura. Público pelo API Management, como o resto da lojinha (dados agregados,
         // sem nenhum dado de cliente: só contagens e valores).
         app.MapGet("/analytics/dashboard", GetAsync);
+        // Mesma consulta, em Excel (AB#64): os números da planilha são os da tela.
+        app.MapGet("/analytics/dashboard.xlsx", GetExcelAsync);
         return app;
     }
 
@@ -18,5 +20,20 @@ public static class DashboardEndpoints
     {
         var dashboard = await query.GetAsync(days, synthetic, cancellationToken);
         return Results.Ok(dashboard);
+    }
+
+    private static async Task<IResult> GetExcelAsync(
+        DashboardQuery query,
+        CancellationToken cancellationToken,
+        int days = 30,
+        bool synthetic = true,
+        string? lang = null)
+    {
+        var dashboard = await query.GetAsync(days, synthetic, cancellationToken);
+        var english = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+        return Results.File(
+            DashboardWorkbook.Build(dashboard, english),
+            DashboardWorkbook.ContentType,
+            DashboardWorkbook.FileName(dashboard));
     }
 }

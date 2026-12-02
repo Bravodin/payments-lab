@@ -55,7 +55,8 @@ O foco são os problemas reais de pagamento, cada um com teste automatizado:
 - A **Analytics.Api** tem o próprio banco (`Analytics`, um **star schema**) e o alimenta com uma
   **carga incremental** a cada 60 s, lendo Sales e Payments com uma identidade que só tem
   `SELECT` nas tabelas de origem. Ela serve o **dashboard executivo** da lojinha
-  ([ADR 0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md)).
+  ([ADR 0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md)), também em
+  **Excel** (`GET /analytics/dashboard.xlsx`), com os mesmos números da tela.
 
 ### Fluxo de um pedido (mensageria)
 
@@ -191,21 +192,22 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | 52 | Service Bus no Azure e Sales.Api no AKS (tudo na nuvem) |
 | 53 | Lojinha (Static Web Apps) e API Management (HTTPS e CORS) |
 | 63 | Analytics: star schema, carga incremental e dashboard executivo na lojinha |
+| 64 | Exportar o dashboard executivo para Excel |
 
 **Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
 
 ## Testes
 
-**133 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
+**140 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
 (2 a 3 minutos, porque sobem SQL Server e Service Bus reais).
 
 | Tipo | Payments | Sales | Analytics | Total | O que prova |
 |---|---|---|---|---|---|
-| **Unidade** | 37 | 20 | 5 | **62** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente), continuidade do trace e o histórico sintético (determinístico e coerente) |
-| **HTTP** (API em memória) | 15 | 20 | 1 | **36** | idempotência (`201` × `200`), `422` e `400`, 20 requisições simultâneas com a mesma chave, health checks, chave do Key Vault, pedido gravando a mensagem no outbox, JSON do dashboard |
+| **Unidade** | 37 | 20 | 11 | **68** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente), continuidade do trace, o histórico sintético (determinístico e coerente) e a planilha do dashboard (abas, números, formatos, PT/EN) |
+| **HTTP** (API em memória) | 15 | 20 | 2 | **37** | idempotência (`201` × `200`), `422` e `400`, 20 requisições simultâneas com a mesma chave, health checks, chave do Key Vault, pedido gravando a mensagem no outbox, JSON do dashboard e o Excel com os mesmos números do JSON |
 | **Integração** (Testcontainers) | 13 | 11 | 11 | **35** | o que só um banco e um broker de verdade garantem (detalhes abaixo) |
-| **Total** | **65** | **51** | **17** | **133** | |
+| **Total** | **65** | **51** | **24** | **140** | |
 
 Os testes do Analytics sobem um SQL Server com as **migrations reais de Sales e Payments**
 (as fontes) e provam a carga incremental (lotes, só o que mudou, rodar de novo não duplica,

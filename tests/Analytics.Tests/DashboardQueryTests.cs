@@ -131,6 +131,38 @@ public sealed class DashboardQueryTests(WarehouseFixture db) : IAsyncLifetime
         Assert.True(body.GetProperty("kpis").TryGetProperty("tpv", out _));
     }
 
+    [Fact]
+    public async Task TheExcelExportHasTheSameNumbersAsTheJson()
+    {
+        await PaidAsync(Now.AddMinutes(-30), 100m, payIn: TimeSpan.FromSeconds(3));
+        await PaidAsync(Now.AddMinutes(-20), 50m, payIn: TimeSpan.FromSeconds(5));
+        await db.Job(_clock).RunOnceAsync(CancellationToken.None);
+
+        await using var factory = new WebApplicationFactory<DashboardQuery>().WithWebHostBuilder(host =>
+        {
+            host.UseSetting("ConnectionStrings:Analytics", db.Analytics);
+            host.UseSetting("Elt:Enabled", "false");
+        });
+        using var client = factory.CreateClient();
+
+        var json = await client.GetFromJsonAsync<JsonElement>(new Uri("/analytics/dashboard?days=7&synthetic=false", UriKind.Relative));
+        using var response = await client.GetAsync(new Uri("/analytics/dashboard.xlsx?days=7&synthetic=false", UriKind.Relative));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(DashboardWorkbook.ContentType, response.Content.Headers.ContentType?.MediaType);
+        Assert.Matches(@"^dashboard-\d{4}-\d{2}-\d{2}-7d\.xlsx$", response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+
+        using var workbook = new ClosedXML.Excel.XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var summary = workbook.Worksheet("Resumo");
+        decimal Current(string label) => summary.RowsUsed().Single(r => r.Cell(1).GetString() == label).Cell(2).GetValue<decimal>();
+
+        var kpis = json.GetProperty("kpis");
+        Assert.Equal(kpis.GetProperty("tpv").GetProperty("current").GetDecimal(), Current("TPV (volume pago)"));
+        Assert.Equal(kpis.GetProperty("paidOrders").GetProperty("current").GetDecimal(), Current("Pedidos pagos"));
+        Assert.Equal(kpis.GetProperty("conversion").GetProperty("current").GetDecimal(), Current("Conversão"));
+        Assert.Equal(150m, Current("TPV (volume pago)"));
+    }
+
     private DashboardQuery Query() =>
         new(db.Configuration, Options.Create(new EltOptions { IntervalSeconds = 60 }), _clock);
 

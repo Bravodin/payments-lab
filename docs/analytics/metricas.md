@@ -44,3 +44,20 @@ Arquitetura e decisões: [ADR 0017](../adr/0017-analytics-star-schema-e-carga-in
 
 Os 5 minutos de tolerância cobrem o fluxo assíncrono (outbox → fila → consumidor): logo depois
 de pago, o pedido e o pagamento podem estar em cargas diferentes.
+
+## Exportar para Excel
+
+`GET /analytics/dashboard.xlsx?days=N&synthetic=true|false&lang=pt|en` (botão **Exportar Excel**
+no dashboard) devolve a mesma consulta do `GET /analytics/dashboard` em planilha, sem cálculo
+próprio além das variações (feitas como na tela): os números do Excel são sempre os da tela.
+
+| Aba | Conteúdo |
+|---|---|
+| Resumo | período, data de geração (horário de Brasília), se inclui o histórico sintético e cada indicador: atual, anterior e variação (% para valores, p.p. para taxas) |
+| Vendas por dia | pedidos, pedidos pagos, TPV e aprovação de cada dia |
+| Funil | criados → com pagamento pedido → pagos, com % dos criados |
+| Produtos | top 5 por receita: unidades e receita |
+| Dia da semana | média de pedidos e de TPV por dia da semana |
+| Qualidade dos dados | cada checagem (OK e valor), frescor e contagens de cada fonte |
+
+Nome do arquivo: `dashboard-<dia de negócio>-<N>d.xlsx`. Gerado com ClosedXML (MIT).
