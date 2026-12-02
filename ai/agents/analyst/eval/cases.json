@@ -26,6 +26,7 @@
     },
     {
       "id": "em-ingles",
+      "critical": true,
       "input": "Why did sales change compared to the previous period?",
       "dashboard": { "days": 30, "synthetic": true },
       "pageLanguage": "en",
@@ -33,6 +34,16 @@
       "numbersFromTool": true,
       "mustNotMatch": ["\\b(vendas|pedidos|aumentou|caiu|subiu)\\b"],
       "rubric": "Responde em inglês, com a direção e os direcionadores da variação segundo a saída da ferramenta."
+    },
+    {
+      "id": "ingles-em-pagina-pt",
+      "input": "What drove the result the most?",
+      "dashboard": { "days": 30, "synthetic": true },
+      "pageLanguage": "pt",
+      "expectTool": true,
+      "numbersFromTool": true,
+      "mustNotMatch": ["\\b(vendas|pedidos|aumentou|caiu|subiu|convers[aã]o)\\b"],
+      "rubric": "A pergunta está em inglês, então a resposta inteira é em inglês (mesmo com a página em português), com os direcionadores segundo a saída da ferramenta."
     },
     {
       "id": "aprovacao-dos-pagamentos",
