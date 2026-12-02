@@ -16,6 +16,7 @@ ai/agents/<agente>/
 | Agente | O que faz | Tools | Modelo |
 |---|---|---|---|
 | `payments-support` (`agents/support`) | "Cadê meu pedido?": status, total e itens | `getOrder` (somente leitura, sem dados do cliente) | `gpt-4.1-mini` |
+| `payments-analyst` (`agents/analyst`) | "Por que as vendas subiram ou caíram?" no dashboard executivo | `getSalesDrivers` e `getDashboard` (somente leitura, só agregados) | `gpt-4.1-mini` |
 
 ## Publicar e conversar
 
@@ -46,6 +47,10 @@ ai/evaluate-agent.sh ai/agents/support dev --publish  # se aprovado, publica o o
 ```
 
 Cria um pedido real na lojinha, roda os casos de `eval/cases.json` contra o candidato e julga cada resposta em duas camadas: regras (tool chamada, texto proibido) e um **juiz de IA** com modelo diferente do avaliado. Casos críticos reprovam sozinhos. No pipeline, o job `agents_eval` faz isso em todo PR que mexe em `ai/` e publica o oficial só na `main`. Detalhes: [ADR 0016](../docs/adr/0016-avaliacao-de-agentes-como-portao.md).
+
+Verificações disponíveis por caso: `expectTool`, `mustMatch`, `mustNotMatch`, `toolOutputMustMatch` (regex na saída da ferramenta, ex.: o período pedido) e `numbersFromTool` (todo valor em reais, % ou p.p. da resposta precisa existir na saída da ferramenta: o agente explica, não calcula; [ADR 0018](../docs/adr/0018-agente-analista-llm-explica-banco-calcula.md)). Contexto opcional: `pageLanguage` (idioma da página) e `dashboard` (`days`, `synthetic`), com os mesmos textos que o API Management manda.
+
+O chat do analista fica no dashboard (**💬 Pergunte ao analista**): navegador → API Management `/analyst/chat` (`analyst-chat-policy.xml`, que valida `days` e `synthetic`) → `payments-analyst`.
 
 ## Regras da fábrica
 

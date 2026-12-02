@@ -20,6 +20,9 @@ param allowedOrigins array = []
 @description('Agente que atende o chat da lojinha.')
 param supportAgentName string = 'payments-support'
 
+@description('Agente que atende o chat do dashboard executivo.')
+param analystAgentName string = 'payments-analyst'
+
 resource apim 'Microsoft.ApiManagement/service@2023-05-01-preview' existing = {
   name: apimName
 }
@@ -139,6 +142,41 @@ resource chatPolicy 'Microsoft.ApiManagement/service/apis/operations/policies@20
   properties: {
     format: 'rawxml'
     value: replace(replace(replace(loadTextContent('support-chat-policy.xml'), '__ORIGINS__', origins), '__PROJECT_ENDPOINT__', projectEndpoint), '__AGENT_NAME__', supportAgentName)
+  }
+}
+
+// Chat do agente analista no dashboard executivo (AB#66): mesmo desenho do chat de suporte,
+// com o contexto do painel (período e histórico sintético) validado na política.
+resource analystApi 'Microsoft.ApiManagement/service/apis@2023-05-01-preview' = if (!empty(projectEndpoint)) {
+  parent: apim
+  name: 'analyst'
+  properties: {
+    displayName: 'Payments Lab - agente analista'
+    path: 'analyst'
+    protocols: [
+      'https'
+    ]
+    serviceUrl: projectEndpoint
+    subscriptionRequired: false
+  }
+}
+
+resource analystChatOperation 'Microsoft.ApiManagement/service/apis/operations@2023-05-01-preview' = if (!empty(projectEndpoint)) {
+  parent: analystApi
+  name: 'chat'
+  properties: {
+    displayName: 'Conversar com o analista'
+    method: 'POST'
+    urlTemplate: '/chat'
+  }
+}
+
+resource analystChatPolicy 'Microsoft.ApiManagement/service/apis/operations/policies@2023-05-01-preview' = if (!empty(projectEndpoint)) {
+  parent: analystChatOperation
+  name: 'policy'
+  properties: {
+    format: 'rawxml'
+    value: replace(replace(replace(loadTextContent('analyst-chat-policy.xml'), '__ORIGINS__', origins), '__PROJECT_ENDPOINT__', projectEndpoint), '__AGENT_NAME__', analystAgentName)
   }
 }
 

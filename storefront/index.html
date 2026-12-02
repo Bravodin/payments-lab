@@ -95,7 +95,7 @@
 
     <div class="arch-diagram">
       <!-- Fluxograma: caminho de uma compra, com bancos e segredos na rede privada. -->
-      <svg class="diagram" viewBox="0 0 1000 690" role="img" aria-labelledby="diagram-title">
+      <svg class="diagram" viewBox="0 0 1000 790" role="img" aria-labelledby="diagram-title">
         <title id="diagram-title" data-en="Path of a purchase in the Payments Lab">Fluxo de uma compra no Payments Lab</title>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -104,9 +104,9 @@
         </defs>
 
         <!-- Regiões -->
-        <rect class="zone" x="545" y="150" width="230" height="390" rx="14" />
+        <rect class="zone" x="545" y="150" width="230" height="500" rx="14" />
         <text class="zone-label" x="560" y="172" data-en="AKS · 4 Azure Linux nodes">AKS · 4 nós Azure Linux</text>
-        <rect class="zone private" x="790" y="150" width="200" height="460" rx="14" />
+        <rect class="zone private" x="790" y="150" width="200" height="545" rx="14" />
         <text class="zone-label" x="805" y="172" data-en="Private network (VNet)">Rede privada (VNet)</text>
 
         <!-- Borda -->
@@ -120,16 +120,21 @@
         <g class="node app"><rect x="565" y="195" width="190" height="64" rx="10" /><text x="660" y="222">Sales.Api</text><text class="sub" x="660" y="242" data-en="orders · outbox">pedidos · outbox</text></g>
         <g class="node bus"><rect x="565" y="320" width="190" height="64" rx="10" /><text x="660" y="347">Azure Service Bus</text><text class="sub" x="660" y="367" data-en="queues · dead-letter">filas · dead-letter</text></g>
         <g class="node app"><rect x="565" y="450" width="190" height="64" rx="10" /><text x="660" y="477">Payments.Api</text><text class="sub" x="660" y="497" data-en="payments · outbox">pagamentos · outbox</text></g>
+        <g class="node app"><rect x="565" y="570" width="190" height="64" rx="10" /><text x="660" y="597">Analytics.Api</text><text class="sub" x="660" y="617" data-en="incremental ELT · dashboard">carga incremental · dashboard</text></g>
+
+        <!-- IA -->
+        <g class="node bus"><rect x="185" y="470" width="150" height="64" rx="10" /><text x="260" y="497">Microsoft Foundry</text><text class="sub" x="260" y="517" data-en="support + analyst agents">agentes suporte + analista</text></g>
 
         <!-- Dados (rede privada) -->
         <g class="node data"><rect x="810" y="195" width="160" height="64" rx="10" /><text x="890" y="222">Azure SQL</text><text class="sub" x="890" y="242" data-en="Sales database">banco Sales</text></g>
         <g class="node data"><rect x="810" y="450" width="160" height="64" rx="10" /><text x="890" y="477">Azure SQL</text><text class="sub" x="890" y="497" data-en="Payments database">banco Payments</text></g>
         <g class="node data"><rect x="810" y="535" width="160" height="58" rx="10" /><text x="890" y="560">Key Vault</text><text class="sub" x="890" y="579" data-en="provider key">chave do provedor</text></g>
+        <g class="node data"><rect x="810" y="615" width="160" height="64" rx="10" /><text x="890" y="642">Azure SQL</text><text class="sub" x="890" y="662" data-en="Analytics (star schema)">Analytics (star schema)</text></g>
 
         <!-- Apoio -->
-        <g class="node support"><rect x="15" y="620" width="210" height="52" rx="10" /><text x="120" y="643">Microsoft Entra ID</text><text class="sub" x="120" y="661" data-en="Workload ID · no passwords">Workload ID · sem senhas</text></g>
-        <g class="node support"><rect x="245" y="620" width="190" height="52" rx="10" /><text x="340" y="643">Application Insights</text><text class="sub" x="340" y="661" data-en="1 purchase = 1 trace">1 compra = 1 trace</text></g>
-        <g class="node support"><rect x="455" y="620" width="190" height="52" rx="10" /><text x="550" y="643">Azure DevOps + ACR</text><text class="sub" x="550" y="661" data-en="CI/CD · images">CI/CD · imagens</text></g>
+        <g class="node support"><rect x="15" y="715" width="210" height="52" rx="10" /><text x="120" y="738">Microsoft Entra ID</text><text class="sub" x="120" y="756" data-en="Workload ID · no passwords">Workload ID · sem senhas</text></g>
+        <g class="node support"><rect x="245" y="715" width="190" height="52" rx="10" /><text x="340" y="738">Application Insights</text><text class="sub" x="340" y="756" data-en="1 purchase = 1 trace">1 compra = 1 trace</text></g>
+        <g class="node support"><rect x="455" y="715" width="190" height="52" rx="10" /><text x="550" y="738">Azure DevOps + ACR</text><text class="sub" x="550" y="756" data-en="CI/CD · images">CI/CD · imagens</text></g>
 
         <!-- Página -->
         <path class="edge-line" d="M80,275 L80,72 L185,72" marker-end="url(#arrow)" />
@@ -160,6 +165,20 @@
         <path class="edge-line db" d="M755,482 L810,482" marker-end="url(#arrow)" />
         <text class="edge-label" x="758" y="472" data-en="4 · charges once">4 · cobra 1×</text>
         <path class="edge-line secret" d="M755,505 C780,520 790,555 810,562" marker-end="url(#arrow)" />
+
+        <!-- Analytics: lê as fontes só com SELECT e grava no próprio banco -->
+        <path class="edge-line direct" d="M755,590 L782,590 L782,245 L810,245" marker-end="url(#arrow)" />
+        <path class="edge-line direct" d="M782,500 L810,500" marker-end="url(#arrow)" />
+        <path class="edge-line db" d="M755,615 L810,640" marker-end="url(#arrow)" />
+        <text class="edge-label muted" x="600" y="662" data-en="7 · reads Sales and Payments (SELECT only)">7 · lê Sales e Payments (só SELECT)</text>
+        <path class="edge-line" d="M525,330 C540,450 540,580 565,600" marker-end="url(#arrow)" />
+        <text class="edge-label" x="480" y="618">/analytics</text>
+
+        <!-- IA: o API Management chama os agentes; as tools voltam pelo API Management -->
+        <path class="edge-line" d="M260,339 L260,470" marker-end="url(#arrow)" />
+        <text class="edge-label" x="268" y="420">8 · /support · /analyst</text>
+        <path class="edge-line direct" d="M335,500 C420,500 440,420 450,339" marker-end="url(#arrow)" />
+        <text class="edge-label muted" x="412" y="485" data-en="tools: read only">tools: só leitura</text>
       </svg>
 
       <ol class="legend" lang="pt">
@@ -169,6 +188,8 @@
         <li>A Sales grava o pedido e o pedido de pagamento no banco <code>Sales</code> (mesma transação) e o outbox publica na fila <code>payment-requests</code>.</li>
         <li>A Payments consome, cobra uma vez só (chave <code>order-&lt;id&gt;</code>) e grava pagamento + resultado no banco <code>Payments</code>; lê a chave do provedor no Key Vault.</li>
         <li>O resultado volta pela fila <code>payment-results</code>; a Sales marca o pedido <code>Paid</code> no banco e o navegador mostra.</li>
+        <li>A <strong>Analytics.Api</strong> lê Sales e Payments a cada 60 s, só com <code>SELECT</code>, e grava o warehouse (star schema) no banco <code>Analytics</code>; o dashboard executivo e o Excel saem dele.</li>
+        <li>Os <strong>agentes</strong> no Microsoft Foundry (suporte e analista) são chamados pelo API Management com identidade gerenciada; as ferramentas deles voltam pelo API Management, só de leitura.</li>
       </ol>
       <ol class="legend" lang="en">
         <li>The browser resolves <code>lojinha.manuelbravo.com.br</code> on Cloudflare and downloads the page from Static Web Apps.</li>
@@ -177,6 +198,8 @@
         <li>Sales writes the order and the payment request to the <code>Sales</code> database (same transaction) and the outbox publishes to the <code>payment-requests</code> queue.</li>
         <li>Payments consumes it, charges exactly once (key <code>order-&lt;id&gt;</code>) and writes payment + result to the <code>Payments</code> database; it reads the provider key from Key Vault.</li>
         <li>The result comes back on the <code>payment-results</code> queue; Sales marks the order <code>Paid</code> and the browser shows it.</li>
+        <li><strong>Analytics.Api</strong> reads Sales and Payments every 60 s, with <code>SELECT</code> only, and writes the warehouse (star schema) to the <code>Analytics</code> database; the executive dashboard and the Excel export come from it.</li>
+        <li>The <strong>agents</strong> in Microsoft Foundry (support and analyst) are called by API Management with a managed identity; their tools go back through API Management, read-only.</li>
       </ol>
     </div>
 
@@ -184,7 +207,8 @@
       <section>
         <h2 data-en="Behind the scenes">Por trás</h2>
         <ul class="side" lang="pt">
-          <li><strong>Azure SQL</strong><span>Bancos <code>Sales</code> e <code>Payments</code> separados. Só pela rede privada (private endpoint).</span></li>
+          <li><strong>Azure SQL</strong><span>Bancos <code>Sales</code>, <code>Payments</code> e <code>Analytics</code> separados, serverless. Só pela rede privada (private endpoint).</span></li>
+          <li><strong>Microsoft Foundry</strong><span>Agentes de suporte e analista, versionados no Git e avaliados no pipeline antes de ir ao ar.</span></li>
           <li><strong>Azure Key Vault</strong><span>Segredos de terceiros (chave do provedor). Só pela rede privada.</span></li>
           <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Cada carga tem identidade própria. Nenhuma senha no código, no cluster ou no pipeline.</span></li>
           <li><strong>AKS</strong><span>4 nós Azure Linux 3.0, 2 réplicas por API, migrations por Job antes de cada deploy.</span></li>
@@ -193,7 +217,8 @@
           <li><strong>Bicep</strong><span>Toda a infraestrutura como código; ambiente sobe e desce por pipeline.</span></li>
         </ul>
         <ul class="side" lang="en">
-          <li><strong>Azure SQL</strong><span>Separate <code>Sales</code> and <code>Payments</code> databases. Private network only (private endpoint).</span></li>
+          <li><strong>Azure SQL</strong><span>Separate <code>Sales</code>, <code>Payments</code> and <code>Analytics</code> serverless databases. Private network only (private endpoint).</span></li>
+          <li><strong>Microsoft Foundry</strong><span>Support and analyst agents, versioned in Git and evaluated in the pipeline before going live.</span></li>
           <li><strong>Azure Key Vault</strong><span>Third-party secrets (provider key). Private network only.</span></li>
           <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Each workload has its own identity. No passwords in code, in the cluster or in the pipeline.</span></li>
           <li><strong>AKS</strong><span>4 Azure Linux 3.0 nodes, 2 replicas per API, migrations run as a Job before each deploy.</span></li>
@@ -347,14 +372,14 @@
         <text class="zone-label" x="30" y="356" data-en="Agent factory · Azure Repos + Azure Pipelines">Fábrica de agentes · Azure Repos + Azure Pipelines</text>
 
         <!-- Conversa -->
-        <g class="node client"><rect x="15" y="55" width="140" height="64" rx="10" /><text x="85" y="82" data-en="Browser">Navegador</text><text class="sub" x="85" y="102" data-en="store chat">chat da lojinha</text></g>
-        <g class="node edge"><rect x="195" y="55" width="170" height="64" rx="10" /><text x="280" y="82">API Management</text><text class="sub" x="280" y="102">/support/chat</text></g>
-        <g class="node app"><rect x="430" y="55" width="250" height="64" rx="10" /><text x="555" y="82" data-en="payments-support agent">Agente payments-support</text><text class="sub" x="555" y="102" data-en="Foundry Agent Service · instructions">Foundry Agent Service · instruções</text></g>
+        <g class="node client"><rect x="15" y="55" width="140" height="64" rx="10" /><text x="85" y="82" data-en="Browser">Navegador</text><text class="sub" x="85" y="102" data-en="store chat · dashboard">chat · dashboard</text></g>
+        <g class="node edge"><rect x="195" y="55" width="170" height="64" rx="10" /><text x="280" y="82">API Management</text><text class="sub" x="280" y="102">/support · /analyst</text></g>
+        <g class="node app"><rect x="430" y="55" width="250" height="64" rx="10" /><text x="555" y="82" data-en="support and analyst agents">Agentes suporte e analista</text><text class="sub" x="555" y="102" data-en="Foundry Agent Service · instructions">Foundry Agent Service · instruções</text></g>
         <g class="node bus"><rect x="430" y="155" width="120" height="58" rx="10" /><text x="490" y="180">gpt-4.1-mini</text><text class="sub" x="490" y="198" data-en="model · temp 0.2">modelo · temp. 0,2</text></g>
         <g class="node bus"><rect x="560" y="155" width="120" height="58" rx="10" /><text x="620" y="180">Prompt Shields</text><text class="sub" x="620" y="198" data-en="content filter">filtro de conteúdo</text></g>
-        <g class="node edge"><rect x="740" y="55" width="170" height="64" rx="10" /><text x="825" y="82">API Management</text><text class="sub" x="825" y="102">/agents · getOrder</text></g>
-        <g class="node app"><rect x="740" y="150" width="170" height="58" rx="10" /><text x="825" y="175">Sales.Api</text><text class="sub" x="825" y="193" data-en="AKS · orders">AKS · pedidos</text></g>
-        <g class="node data"><rect x="740" y="240" width="170" height="58" rx="10" /><text x="825" y="265">Azure SQL</text><text class="sub" x="825" y="283" data-en="Sales database">banco Sales</text></g>
+        <g class="node edge"><rect x="740" y="55" width="170" height="64" rx="10" /><text x="825" y="82">API Management</text><text class="sub" x="825" y="102">/agents · só leitura</text></g>
+        <g class="node app"><rect x="740" y="150" width="170" height="58" rx="10" /><text x="825" y="175">Sales · Analytics</text><text class="sub" x="825" y="193" data-en="AKS · order · drivers">AKS · pedido · direcionadores</text></g>
+        <g class="node data"><rect x="740" y="240" width="170" height="58" rx="10" /><text x="825" y="265">Azure SQL</text><text class="sub" x="825" y="283" data-en="Sales · Analytics">Sales · Analytics</text></g>
         <g class="node support"><rect x="195" y="155" width="170" height="58" rx="10" /><text x="280" y="180">Microsoft Entra ID</text><text class="sub" x="280" y="198" data-en="managed identity">identidade gerenciada</text></g>
 
         <path class="edge-line strong" d="M155,87 L195,87" marker-end="url(#arrow-ai)" />
@@ -373,7 +398,7 @@
         <!-- Fábrica -->
         <g class="node step-ai"><rect x="35" y="370" width="200" height="64" rx="10" /><text x="135" y="397" data-en="Agent as code">Agente como código</text><text class="sub" x="135" y="417">ai/agents/&lt;nome&gt;/</text></g>
         <g class="node step-ai"><rect x="280" y="370" width="200" height="64" rx="10" /><text x="380" y="397" data-en="PR pipeline">Pipeline do PR</text><text class="sub" x="380" y="417" data-en="publishes the candidate">publica o candidato</text></g>
-        <g class="node step-ai"><rect x="525" y="370" width="200" height="64" rx="10" /><text x="625" y="397" data-en="Evaluation">Avaliação</text><text class="sub" x="625" y="417" data-en="9 cases · gpt-5-mini judge">9 casos · juiz gpt-5-mini</text></g>
+        <g class="node step-ai"><rect x="525" y="370" width="200" height="64" rx="10" /><text x="625" y="397" data-en="Evaluation">Avaliação</text><text class="sub" x="625" y="417" data-en="cases per agent · gpt-5-mini judge">casos por agente · juiz gpt-5-mini</text></g>
         <g class="node data"><rect x="770" y="370" width="195" height="64" rx="10" /><text x="867" y="397" data-en="Official version">Versão oficial</text><text class="sub" x="867" y="417" data-en="main only, if approved">só na main e se aprovada</text></g>
         <path class="edge-line strong" d="M235,402 L280,402" marker-end="url(#arrow-ai)" />
         <path class="edge-line strong" d="M480,402 L525,402" marker-end="url(#arrow-ai)" />
@@ -386,12 +411,14 @@
         <li>O cliente escreve no chat; a lojinha manda só o texto (até 500 caracteres) ao API Management.</li>
         <li>O API Management chama o agente com a <strong>própria identidade gerenciada</strong> (Entra ID): nenhuma chave ou token no navegador. O agente é fixo na política, o navegador não escolhe agente, modelo nem ferramenta.</li>
         <li>O agente decide chamar a ferramenta <code>getOrder</code> (OpenAPI), que passa de novo pelo API Management: só leitura, sem o id do cliente, e "pedido não encontrado" vira resposta normal. A resposta volta pelo mesmo caminho, só com o texto, no idioma do cliente.</li>
+        <li>No dashboard, o <strong>agente analista</strong> responde "por que as vendas mudaram?" com <code>getSalesDrivers</code> e <code>getDashboard</code>: o banco calcula a variação e a divide em volume, conversão e ticket; o modelo só explica. A avaliação reprova se ele citar um número que não veio da ferramenta.</li>
         <li class="note">Embaixo, a fábrica: o agente vive no repositório como arquivos; o pipeline publica um candidato, avalia, e só a <code>main</code> aprovada vira a versão oficial.</li>
       </ol>
       <ol class="legend" lang="en">
         <li>The customer types in the chat; the store sends only the text (up to 500 characters) to API Management.</li>
         <li>API Management calls the agent with its <strong>own managed identity</strong> (Entra ID): no key or token in the browser. The agent is fixed in the policy; the browser cannot choose the agent, model or tools.</li>
         <li>The agent decides to call the <code>getOrder</code> tool (OpenAPI), which goes back through API Management: read-only, without the customer id, and "order not found" becomes a normal answer. The reply returns the same way, text only, in the customer's language.</li>
+        <li>On the dashboard, the <strong>analyst agent</strong> answers "why did sales change?" with <code>getSalesDrivers</code> and <code>getDashboard</code>: the database computes the change and splits it into volume, conversion and ticket; the model only explains. The evaluation fails it if it cites a number that did not come from the tool.</li>
         <li class="note">Below, the factory: the agent lives in the repository as files; the pipeline publishes a candidate, evaluates it, and only an approved <code>main</code> becomes the official version.</li>
       </ol>
     </div>
@@ -404,7 +431,7 @@
         <article class="iq-card live">
           <header><strong>Microsoft Foundry</strong><span class="badge live">no ar</span></header>
           <p>Plataforma onde o agente é criado, versionado e executado (Foundry Agent Service), com os modelos e o filtro de conteúdo.</p>
-          <p><strong>Aqui:</strong> agente <code>payments-support</code>, modelos <code>gpt-4.1-mini</code> e <code>gpt-5-mini</code>, tudo em Bicep, avaliação no pipeline.</p>
+          <p><strong>Aqui:</strong> agentes <code>payments-support</code> (lojinha) e <code>payments-analyst</code> (dashboard), modelos <code>gpt-4.1-mini</code> e <code>gpt-5-mini</code>, tudo em Bicep, avaliação no pipeline.</p>
         </article>
         <article class="iq-card planned">
           <header><strong>Foundry IQ</strong><span class="badge planned">planejado · #59</span></header>
@@ -414,12 +441,12 @@
         <article class="iq-card planned">
           <header><strong>Fabric IQ</strong><span class="badge planned">planejado · #60</span></header>
           <p>O estado do negócio: dados governados no Microsoft Fabric, com entidades, relações e regras.</p>
-          <p><strong>Plano:</strong> espelhar o banco Sales no OneLake e modelar pedido, pagamento e produto, para um agente responder perguntas analíticas.</p>
+          <p><strong>Hoje, sem Fabric:</strong> o agente analista já responde perguntas analíticas com o warehouse próprio (star schema no Azure SQL). <strong>Plano:</strong> levar os dados ao OneLake e dar a ele a camada semântica do Fabric IQ.</p>
         </article>
         <article class="iq-card planned">
           <header><strong>Work IQ</strong><span class="badge planned">planejado · #61</span></header>
           <p>O contexto do trabalho no Microsoft 365: e-mails, reuniões, chats e documentos.</p>
-          <p><strong>Plano:</strong> levar o agente para o Teams/Copilot e estudar o que o Work IQ entrega (depende de licenças do Microsoft 365).</p>
+          <p><strong>Plano:</strong> um agente de operações que lê a caixa de suporte (pedidos de cancelamento) pelo Work IQ, confere o pedido e rascunha a resposta para um humano aprovar.</p>
         </article>
       </div>
     </section>
@@ -430,7 +457,7 @@
         <article class="iq-card live">
           <header><strong>Microsoft Foundry</strong><span class="badge live">live</span></header>
           <p>Platform where the agent is created, versioned and run (Foundry Agent Service), with the models and the content filter.</p>
-          <p><strong>Here:</strong> the <code>payments-support</code> agent, models <code>gpt-4.1-mini</code> and <code>gpt-5-mini</code>, all in Bicep, evaluation in the pipeline.</p>
+          <p><strong>Here:</strong> the <code>payments-support</code> (store) and <code>payments-analyst</code> (dashboard) agents, models <code>gpt-4.1-mini</code> and <code>gpt-5-mini</code>, all in Bicep, evaluation in the pipeline.</p>
         </article>
         <article class="iq-card planned">
           <header><strong>Foundry IQ</strong><span class="badge planned">planned · #59</span></header>
@@ -440,12 +467,12 @@
         <article class="iq-card planned">
           <header><strong>Fabric IQ</strong><span class="badge planned">planned · #60</span></header>
           <p>The state of the business: governed data in Microsoft Fabric, with entities, relationships and rules.</p>
-          <p><strong>Plan:</strong> mirror the Sales database into OneLake and model order, payment and product, so an agent can answer analytical questions.</p>
+          <p><strong>Today, without Fabric:</strong> the analyst agent already answers analytical questions from our own warehouse (star schema on Azure SQL). <strong>Plan:</strong> bring the data to OneLake and give it Fabric IQ's semantic layer.</p>
         </article>
         <article class="iq-card planned">
           <header><strong>Work IQ</strong><span class="badge planned">planned · #61</span></header>
           <p>The context of work in Microsoft 365: emails, meetings, chats and documents.</p>
-          <p><strong>Plan:</strong> bring the agent to Teams/Copilot and study what Work IQ provides (requires Microsoft 365 licenses).</p>
+          <p><strong>Plan:</strong> an operations agent that reads the support mailbox (cancellation requests) through Work IQ, checks the order and drafts the reply for a human to approve.</p>
         </article>
       </div>
     </section>
@@ -457,13 +484,15 @@
           <li><strong>Agente como código</strong><span><code>agent.json</code> (modelo, temperatura), <code>instructions.md</code>, <code>openapi.json</code> (ferramentas) e <code>eval/cases.json</code>. Agente novo = pasta nova.</span></li>
           <li><strong>Avaliação como portão</strong><span>Regras fixas (chamou a ferramenta? vazou dado?) e um juiz de IA com outro modelo, por maioria de 3. Caso crítico reprovado bloqueia a publicação.</span></li>
           <li><strong>Guarda-corpos</strong><span>Ferramenta só de leitura, sem id do cliente, Prompt Shields contra injeção de prompt e acesso só por identidade (Entra ID).</span></li>
-          <li><strong>Próximos passos</strong><span>Traces do agente no Application Insights (#55) e um segundo agente, de operações, com o mesmo molde (#56).</span></li>
+          <li><strong>Dois agentes, um molde</strong><span>O analista (#66) nasceu do mesmo molde do suporte: pasta nova, ferramentas novas, casos novos. A avaliação dele confere se todo número citado saiu da ferramenta.</span></li>
+          <li><strong>Próximos passos</strong><span>Traces dos agentes no Application Insights (#55) e o agente de operações com Work IQ (#61).</span></li>
         </ul>
         <ul class="side" lang="en">
           <li><strong>Agent as code</strong><span><code>agent.json</code> (model, temperature), <code>instructions.md</code>, <code>openapi.json</code> (tools) and <code>eval/cases.json</code>. New agent = new folder.</span></li>
           <li><strong>Evaluation as a gate</strong><span>Fixed rules (did it call the tool? did it leak data?) and an AI judge using a different model, by majority of 3. A failed critical case blocks publishing.</span></li>
           <li><strong>Guardrails</strong><span>Read-only tool, no customer id, Prompt Shields against prompt injection and identity-only access (Entra ID).</span></li>
-          <li><strong>Next steps</strong><span>Agent traces in Application Insights (#55) and a second agent, for operations, from the same template (#56).</span></li>
+          <li><strong>Two agents, one template</strong><span>The analyst (#66) came from the same template as support: new folder, new tools, new cases. Its evaluation checks that every number it cites came from the tool.</span></li>
+          <li><strong>Next steps</strong><span>Agent traces in Application Insights (#55) and the operations agent with Work IQ (#61).</span></li>
         </ul>
       </section>
     </div>
@@ -472,7 +501,8 @@
       <h2 data-en="Glossary">Glossário</h2>
       <dl lang="pt">
         <div><dt>Agente</dt><dd>Modelo de linguagem com instruções e ferramentas, que decide sozinho quando chamar cada ferramenta para responder.</dd></div>
-        <div><dt>Ferramenta (tool) OpenAPI</dt><dd>Uma API descrita em OpenAPI que o agente pode chamar; aqui, <code>getOrder</code>, que consulta um pedido.</dd></div>
+        <div><dt>Ferramenta (tool) OpenAPI</dt><dd>Uma API descrita em OpenAPI que o agente pode chamar; aqui, <code>getOrder</code> (consulta um pedido), <code>getDashboard</code> e <code>getSalesDrivers</code> (indicadores e direcionadores de vendas).</dd></div>
+        <div><dt>Decomposição do TPV</dt><dd>Divide a variação do volume pago em três efeitos que somam exatamente a variação: mais ou menos pedidos (volume), conversão e ticket médio.</dd></div>
         <div><dt>Foundry Agent Service</dt><dd>Serviço do Microsoft Foundry que guarda as versões do agente e executa as conversas.</dd></div>
         <div><dt>Identidade gerenciada</dt><dd>Identidade do Entra ID dada a um recurso da Azure (aqui, o API Management), que recebe tokens sem chave nem senha.</dd></div>
         <div><dt>Juiz de IA</dt><dd>Outro modelo que lê a pergunta, a resposta e o critério do caso e diz se passou.</dd></div>
@@ -482,7 +512,8 @@
       </dl>
       <dl lang="en">
         <div><dt>Agent</dt><dd>A language model with instructions and tools, which decides on its own when to call each tool to answer.</dd></div>
-        <div><dt>OpenAPI tool</dt><dd>An API described in OpenAPI that the agent can call; here, <code>getOrder</code>, which looks up an order.</dd></div>
+        <div><dt>OpenAPI tool</dt><dd>An API described in OpenAPI that the agent can call; here, <code>getOrder</code> (looks up an order), <code>getDashboard</code> and <code>getSalesDrivers</code> (indicators and sales drivers).</dd></div>
+        <div><dt>TPV decomposition</dt><dd>Splits the change in paid volume into three effects that add up exactly to the change: more or fewer orders (volume), conversion and average ticket.</dd></div>
         <div><dt>Foundry Agent Service</dt><dd>Microsoft Foundry service that stores the agent's versions and runs the conversations.</dd></div>
         <div><dt>Managed identity</dt><dd>An Entra ID identity given to an Azure resource (here, API Management), which gets tokens without keys or passwords.</dd></div>
         <div><dt>AI judge</dt><dd>Another model that reads the question, the answer and the case's criterion and decides whether it passed.</dd></div>

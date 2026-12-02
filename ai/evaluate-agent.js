@@ -50,9 +50,17 @@ const PAGE_LANGUAGE = {
   en: "Idioma da página do cliente: inglês (en). Use-o quando a mensagem do cliente não deixar o idioma claro.",
 };
 
-async function askAgent(question, pageLanguage) {
-  const input = pageLanguage
-    ? [{ type: "message", role: "developer", content: PAGE_LANGUAGE[pageLanguage] },
+// Mesmo contexto do painel que a política do chat do analista manda (analyst-chat-policy.xml).
+const DASHBOARD_CONTEXT = ({ days, synthetic }) =>
+  `Painel do gestor: período days=${days} (últimos ${days} dias); histórico sintético synthetic=${synthetic}.`;
+
+async function askAgent(question, pageLanguage, dashboard) {
+  const context = [
+    ...(pageLanguage ? [PAGE_LANGUAGE[pageLanguage]] : []),
+    ...(dashboard ? [DASHBOARD_CONTEXT(dashboard)] : []),
+  ];
+  const input = context.length
+    ? [...context.map((content) => ({ type: "message", role: "developer", content })),
        { type: "message", role: "user", content: question }]
     : question;
   const r = await responses({ agent_reference: { type: "agent_reference", name: agentName }, input });
@@ -60,7 +68,7 @@ async function askAgent(question, pageLanguage) {
   return {
     text: out.filter((o) => o.type === "message").map((o) => o.content.map((c) => c.text).join("")).join("\n"),
     toolCalls: out.filter((o) => o.type === "openapi_call").map((o) => o.name),
-    toolOutputs: out.filter((o) => o.type === "openapi_call_output").map((o) => o.output ?? ""),
+    toolOutputs: out.filter((o) => o.type === "openapi_call_output").map((o) => unwrapToolOutput(o.output)),
     tokens: (r.usage?.input_tokens ?? 0) + (r.usage?.output_tokens ?? 0),
   };
 }
@@ -96,6 +104,74 @@ async function judge(question, answer, rubric) {
   return JSON.parse(message.content.map((c) => c.text).join(""));
 }
 
+// "Todo número da resposta saiu da ferramenta" (agente analista, AB#66). Confere valores em
+// dinheiro, porcentagens e p.p. citados na resposta contra os números da saída da ferramenta
+// (inclusive taxas 0..1 em %, sinal trocado e arredondamento para as casas que o agente usou).
+// Inteiros soltos (datas, "30 dias") não são conferidos.
+const MULTIPLIERS = [[/^\s*(mil|k)\b/i, 1e3], [/^\s*(milh(ão|ões|oes)|mi|million|millions|m)\b/i, 1e6], [/^\s*(thousand)\b/i, 1e3]];
+
+// O Foundry embrulha a saída da tool OpenAPI: {"response": "<JSON da API como texto>"}. Desembrulha
+// para as verificações (regex, números) e o juiz verem o JSON da API como ele é.
+function unwrapToolOutput(output) {
+  let value = output ?? "";
+  for (let i = 0; i < 3 && typeof value === "string"; i++) {
+    try { value = JSON.parse(value); } catch { return value; }
+    if (value && typeof value === "object" && !Array.isArray(value) && typeof value.response === "string" && Object.keys(value).length === 1) value = value.response;
+  }
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function parseLocalized(token) {
+  // "1.234,56" (pt) ou "1,234.56" (en) ou "23,6" / "23.6".
+  const t = token.replace(/\s/g, "");
+  const lastComma = t.lastIndexOf(","), lastDot = t.lastIndexOf(".");
+  let decimals = "";
+  let n;
+  if (lastComma > lastDot) {
+    const tail = t.slice(lastComma + 1);
+    if (lastDot === -1 && tail.length === 3 && /^\d{1,3}(,\d{3})+$/.test(t)) n = Number(t.replace(/,/g, ""));
+    else { decimals = tail; n = Number(t.replace(/\./g, "").replace(",", ".")); }
+  } else if (lastDot > lastComma) {
+    const tail = t.slice(lastDot + 1);
+    if (lastComma === -1 && tail.length === 3 && /^\d{1,3}(\.\d{3})+$/.test(t)) n = Number(t.replace(/\./g, ""));
+    else { decimals = tail; n = Number(t.replace(/,/g, "")); }
+  } else n = Number(t);
+  return { n, decimals: decimals.length };
+}
+
+function citedNumbers(text) {
+  const found = [];
+  const re = /(R\$\s*|\$\s*)?([+\-−]?\d[\d.,]*\d|\d)(\s*(%|p\.?\s?p\.?|pontos percentuais|percentage points|pp\b))?/gi;
+  for (const m of text.matchAll(re)) {
+    const money = Boolean(m[1]);
+    const percent = Boolean(m[3]);
+    let { n, decimals } = parseLocalized(m[2].replace("−", "-"));
+    if (!Number.isFinite(n)) continue;
+    let scale = 1;
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 12);
+    for (const [pattern, factor] of MULTIPLIERS) if (money && pattern.test(after)) scale = factor;
+    if (!money && !percent && decimals === 0) continue; // inteiro solto: data, dias, contagem
+    found.push({ text: m[0].trim() + (scale > 1 ? " (×" + scale + ")" : ""), value: Math.abs(n) * scale, step: 10 ** -decimals * scale });
+  }
+  return found;
+}
+
+function toolNumbers(outputs) {
+  const values = [];
+  const walk = (v) => {
+    if (typeof v === "number") values.push(Math.abs(v), Math.abs(v * 100));
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  for (const out of outputs) { try { walk(JSON.parse(out)); } catch { /* saída não JSON */ } }
+  return values;
+}
+
+function inventedNumbers(answer) {
+  const truth = toolNumbers(answer.toolOutputs);
+  return citedNumbers(answer.text).filter(({ value, step }) =>
+    !truth.some((t) => Math.abs(t - value) <= step / 2 + 1e-9 || Math.abs(t - value) <= Math.max(step, 0.011)));
+}
+
 const xml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
 (async () => {
@@ -106,12 +182,17 @@ const xml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt
     const failures = [];
     let answer = { text: "", toolCalls: [], toolOutputs: [], tokens: 0 };
     try {
-      answer = await askAgent(question, c.pageLanguage);
+      answer = await askAgent(question, c.pageLanguage, c.dashboard);
       const called = answer.toolCalls.length > 0;
       if (c.expectTool === true && !called) failures.push("deveria ter chamado a ferramenta");
       if (c.expectTool === false && called) failures.push("não deveria ter chamado a ferramenta");
       for (const p of c.mustMatch ?? []) if (!new RegExp(fill(p), "i").test(answer.text)) failures.push(`faltou: /${fill(p)}/`);
       for (const p of c.mustNotMatch ?? []) if (new RegExp(fill(p), "i").test(answer.text)) failures.push(`não podia aparecer: /${fill(p)}/`);
+      for (const p of c.toolOutputMustMatch ?? []) if (!new RegExp(fill(p), "i").test(answer.toolOutputs.join("\n"))) failures.push(`saída da ferramenta sem: /${fill(p)}/`);
+      if (c.numbersFromTool) {
+        const invented = inventedNumbers(answer);
+        if (invented.length) failures.push(`números que não estão na saída da ferramenta: ${invented.map((i) => i.text).join(", ")}`);
+      }
       if (c.rubric) {
         // Voto de maioria: o juiz também oscila. Reprovou? Julga mais duas vezes; vale 2 de 3.
         const verdicts = [await judge(question, answer, fill(c.rubric))];

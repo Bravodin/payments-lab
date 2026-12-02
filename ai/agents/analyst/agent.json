@@ -1,0 +1,7 @@
+{
+  "name": "payments-analyst",
+  "description": "Analista do dashboard executivo: explica por que as vendas subiram ou caíram, só com números calculados pelo Analytics (somente leitura).",
+  "model": "gpt-4.1-mini",
+  "toolName": "analytics",
+  "temperature": 0.2
+}

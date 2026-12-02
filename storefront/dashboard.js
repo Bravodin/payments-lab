@@ -353,10 +353,19 @@ function applyLanguage() {
     if (el.dataset.ptTitle === undefined) el.dataset.ptTitle = el.title;
     el.title = tr(el.dataset.ptTitle, el.dataset.enTitle);
   }
+  for (const el of document.querySelectorAll("[data-en-placeholder]")) {
+    if (el.dataset.ptPlaceholder === undefined) el.dataset.ptPlaceholder = el.placeholder;
+    el.placeholder = tr(el.dataset.ptPlaceholder, el.dataset.enPlaceholder);
+  }
+  for (const el of document.querySelectorAll("[data-en-aria]")) {
+    if (el.dataset.ptAria === undefined) el.dataset.ptAria = el.getAttribute("aria-label");
+    el.setAttribute("aria-label", tr(el.dataset.ptAria, el.dataset.enAria));
+  }
   for (const button of document.querySelectorAll("[data-set-lang]")) {
     button.classList.toggle("active", button.dataset.setLang === LANG);
   }
   updateExport();
+  if (!$("analyst").hidden) renderAnalystContext();
   render();
 }
 
@@ -366,6 +375,7 @@ function applyFilters() {
   }
   $("synthetic").checked = synthetic;
   updateExport();
+  if (!$("analyst").hidden) renderAnalystContext();
 }
 
 // Excel com os mesmos números da tela (AB#64): mesmo período, mesma chave e o idioma da página.
@@ -394,8 +404,95 @@ $("synthetic").addEventListener("change", (event) => {
   synthetic = event.target.checked;
   localStorage.setItem("dashSynthetic", String(synthetic));
   updateExport();
+  if (!$("analyst").hidden) renderAnalystContext();
   load();
 });
+
+// ---------- agente analista (AB#66) ----------
+// /api -> /analyst/chat no mesmo API Management. O período e a chave de sintéticos da tela vão
+// junto (validados no API Management); mudou o filtro, a conversa recomeça com o novo contexto.
+
+const ANALYST_URL = API ? `${API.replace(/\/api$/, "")}/analyst/chat` : "";
+let analystResponseId = null;
+let analystContext = "";
+
+const SUGGESTIONS = [
+  ["Por que as vendas subiram ou caíram?", "Why did sales go up or down?"],
+  ["O que mais puxou o resultado?", "What drove the result the most?"],
+  ["Como está a aprovação dos pagamentos?", "How is the payment approval rate?"],
+];
+
+// Texto da IA: escapado e só com **negrito** e quebras de linha (nada vira HTML de verdade).
+const formatReply = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+function analystMessage(text, who) {
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${who}`;
+  if (who === "bot") bubble.innerHTML = formatReply(text);
+  else bubble.textContent = text;
+  $("analyst-messages").append(bubble);
+  $("analyst-messages").scrollTop = $("analyst-messages").scrollHeight;
+  return bubble;
+}
+
+function renderAnalystContext() {
+  const context = `${days}|${synthetic}`;
+  $("analyst-context").textContent = tr(
+    `Últimos ${days} dias · ${synthetic ? "com" : "sem"} histórico sintético`,
+    `Last ${days} days · ${synthetic ? "with" : "without"} synthetic history`);
+  $("analyst-suggestions").innerHTML = SUGGESTIONS
+    .map(([pt, en]) => `<button type="button" class="chip">${esc(tr(pt, en))}</button>`).join("");
+  if (context !== analystContext) {
+    analystContext = context;
+    analystResponseId = null;
+    $("analyst-messages").replaceChildren();
+    analystMessage(tr(
+      "Olá! Sou o agente analista. Pergunte por que as vendas mudaram no período desta tela: eu explico com os números do Analytics.",
+      "Hi! I'm the analyst agent. Ask why sales changed in this screen's period: I explain it with the numbers from Analytics."), "bot");
+  }
+}
+
+async function askAnalyst(text) {
+  text = text.trim();
+  if (!text || !ANALYST_URL) return;
+  analystMessage(text, "me");
+  $("analyst-input").value = "";
+  $("analyst-send").disabled = true;
+  const typing = analystMessage(tr("analisando os números…", "analyzing the numbers…"), "bot typing");
+  try {
+    const body = { message: text, lang: LANG, days, synthetic };
+    if (analystResponseId) body.previousResponseId = analystResponseId;
+    const response = await fetch(ANALYST_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(90000),
+    });
+    const reply = await response.json();
+    if (reply.responseId) analystResponseId = reply.responseId;
+    typing.remove();
+    analystMessage(reply.reply || tr("Não consegui responder agora.", "I couldn't answer right now."), "bot");
+  } catch {
+    typing.remove();
+    analystMessage(tr("O analista está indisponível agora. Tente de novo em instantes.",
+      "The analyst is unavailable right now. Please try again shortly."), "bot error");
+  } finally {
+    $("analyst-send").disabled = false;
+    $("analyst-input").focus();
+  }
+}
+
+$("open-analyst").onclick = () => {
+  renderAnalystContext();
+  $("analyst").hidden = false;
+  $("analyst-input").focus();
+};
+$("close-analyst").onclick = () => { $("analyst").hidden = true; };
+$("analyst-form").onsubmit = (event) => { event.preventDefault(); askAnalyst($("analyst-input").value); };
+$("analyst-suggestions").onclick = (event) => {
+  const chip = event.target.closest(".chip");
+  if (chip) askAnalyst(chip.textContent);
+};
 
 const tooltip = $("tooltip");
 document.addEventListener("mousemove", (event) => {

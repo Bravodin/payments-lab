@@ -137,6 +137,7 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | [0015](docs/adr/0015-fabrica-de-agentes-no-foundry.md) | Fábrica de agentes no Microsoft Foundry |
 | [0016](docs/adr/0016-avaliacao-de-agentes-como-portao.md) | Avaliação automática como portão dos agentes |
 | [0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md) | Analytics: star schema próprio, alimentado por carga incremental (ELT) |
+| [0018](docs/adr/0018-agente-analista-llm-explica-banco-calcula.md) | Agente analista: o LLM explica, o banco calcula |
 
 ## Estrutura do repositório
 
@@ -193,6 +194,7 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | 53 | Lojinha (Static Web Apps) e API Management (HTTPS e CORS) |
 | 63 | Analytics: star schema, carga incremental e dashboard executivo na lojinha |
 | 64 | Exportar o dashboard executivo para Excel |
+| 66 | Agente analista: por que as vendas subiram ou caíram (o LLM explica, o banco calcula) |
 
 **Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.

@@ -1,0 +1,99 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Payments Lab - analytics (somente leitura)",
+    "version": "1.0.0",
+    "description": "Indicadores agregados do dashboard executivo e direcionadores de vendas, calculados pelo Analytics (somente leitura; sem dados de clientes)."
+  },
+  "servers": [
+    {
+      "url": "__API_URL__"
+    }
+  ],
+  "paths": {
+    "/analytics/sales-drivers": {
+      "get": {
+        "operationId": "getSalesDrivers",
+        "summary": "Por que as vendas subiram ou caíram: TPV atual x anterior, efeitos de volume, conversão e ticket (já calculados), produtos que mais mudaram e clientes novos x recorrentes.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Tamanho do período em dias (1 a 366). Use o período do painel informado no contexto; sem ele, 30.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366,
+              "default": 30
+            }
+          },
+          {
+            "name": "synthetic",
+            "in": "query",
+            "required": false,
+            "description": "Incluir o histórico sintético de demonstração. Use a chave do painel informada no contexto; sem ela, true.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Direcionadores de vendas: direction, tpv, decomposition, products, customers, notes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/dashboard": {
+      "get": {
+        "operationId": "getDashboard",
+        "summary": "Indicadores do dashboard executivo (atual x anterior): TPV, pedidos, conversão, aprovação, ticket, cancelamento, tempo até pagar, série diária, funil, produtos, dia da semana e qualidade dos dados.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Tamanho do período em dias (1 a 366). Use o período do painel informado no contexto; sem ele, 30.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366,
+              "default": 30
+            }
+          },
+          {
+            "name": "synthetic",
+            "in": "query",
+            "required": false,
+            "description": "Incluir o histórico sintético de demonstração. Use a chave do painel informada no contexto; sem ela, true.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard: period, kpis (current/previous), daily, statuses, funnel, topProducts, weekdays, quality.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

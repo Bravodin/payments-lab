@@ -30,6 +30,10 @@
          title="Baixa os números desta tela (período e chave atuais) em Excel."
          data-en-title="Downloads the numbers on this screen (current period and switch) as Excel."
          data-en="⬇ Export to Excel">⬇ Exportar Excel</a>
+      <button type="button" class="btn primary" id="open-analyst"
+              title="Pergunte ao agente analista (Microsoft Foundry) por que as vendas mudaram. Ele só usa números calculados pelo Analytics."
+              data-en-title="Ask the analyst agent (Microsoft Foundry) why sales changed. It only uses numbers computed by Analytics."
+              data-en="💬 Ask the analyst">💬 Pergunte ao analista</button>
       <a class="btn" href="index.html" data-en="← Store">← Lojinha</a>
       <div class="lang-switch" role="group" aria-label="Idioma / Language">
         <button type="button" data-set-lang="pt">PT</button>
@@ -110,6 +114,27 @@
       </article>
     </section>
   </main>
+
+  <!-- Agente analista (AB#66): navegador -> API Management -> agente no Foundry -> tools só de leitura
+       no Analytics. O LLM explica; os números vêm do banco. -->
+  <aside class="analyst" id="analyst" hidden aria-label="Agente analista">
+    <header>
+      <div>
+        <b data-en="💬 Analyst agent">💬 Agente analista</b>
+        <small id="analyst-context"></small>
+      </div>
+      <button type="button" class="icon" id="close-analyst" aria-label="Fechar" data-en-aria="Close">✕</button>
+    </header>
+    <div class="analyst-messages" id="analyst-messages" aria-live="polite"></div>
+    <div class="analyst-suggestions" id="analyst-suggestions"></div>
+    <form id="analyst-form">
+      <input id="analyst-input" maxlength="500" autocomplete="off"
+             placeholder="Pergunte sobre vendas e pagamentos…" data-en-placeholder="Ask about sales and payments…">
+      <button class="btn primary" id="analyst-send" data-en="Send">Enviar</button>
+    </form>
+    <p class="analyst-note" data-en="Numbers come from Analytics tools; the AI only explains them. Answers can take a few seconds.">
+      Os números vêm das ferramentas do Analytics; a IA só explica. A resposta pode levar alguns segundos.</p>
+  </aside>
 
   <div class="tooltip" id="tooltip" hidden></div>
 </body>
