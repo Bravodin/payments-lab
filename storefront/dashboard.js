@@ -423,6 +423,11 @@ $("email-excel").onclick = () => {
   $("email-address").focus();
 };
 $("email-cancel").onclick = () => $("email-dialog").close();
+
+// Arquitetura (AB#70).
+$("open-architecture").onclick = () => $("arch-dialog").showModal();
+$("close-architecture").onclick = () => $("arch-dialog").close();
+$("arch-dialog").onclick = (event) => { if (event.target === $("arch-dialog")) $("arch-dialog").close(); };
 $("email-form").onsubmit = async (event) => {
   event.preventDefault();
   const email = $("email-address").value.trim();
