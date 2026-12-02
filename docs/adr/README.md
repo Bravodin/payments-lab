@@ -23,5 +23,7 @@ as alternativas e as consequências. Decisões não são apagadas: quando mudam,
 | [0015](0015-fabrica-de-agentes-no-foundry.md) | Fábrica de agentes no Microsoft Foundry | Aceita |
 | [0016](0016-avaliacao-de-agentes-como-portao.md) | Avaliação automática como portão dos agentes | Aceita |
 | [0017](0017-analytics-star-schema-e-carga-incremental.md) | Analytics: star schema próprio, alimentado por carga incremental (ELT) | Aceita |
+| [0018](0018-agente-analista-llm-explica-banco-calcula.md) | Agente analista: o LLM explica, o banco calcula | Aceita |
+| [0019](0019-dois-chatbots-cliente-e-gestor.md) | Dois chatbots, cliente e gestor: como os LLMs leem o banco e entendem os gráficos | Aceita |
 
 Para uma decisão nova, copie [`0000-template.md`](0000-template.md) com o próximo número.

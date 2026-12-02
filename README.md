@@ -96,6 +96,51 @@ Pedido:     PendingPayment ─► Paid
 `Unknown` é o estado que evita a cobrança dupla: quando o provedor não responde (timeout), não
 se sabe se cobrou. O pagamento fica `Unknown` e a **reconciliação** consulta o provedor depois.
 
+### Agentes de IA: dois chatbots, um para o cliente e um para o gestor
+
+Dois agentes no **Microsoft Foundry**, cada um com o mínimo de acesso para o seu público.
+**Nenhum LLM conecta no banco:** o agente chama ferramentas (OpenAPI) que passam pelo
+API Management e chegam às APIs, e só as APIs consultam o Azure SQL
+([ADR 0019](docs/adr/0019-dois-chatbots-cliente-e-gestor.md)).
+
+```
+ Cliente (lojinha)                         Gestor (dashboard)
+   │ 💬 Fale com o suporte                    │ 💬 Pergunte ao analista
+   ▼                                          ▼
+ API Management /support/chat           API Management /analyst/chat
+   │  identidade gerenciada (Entra ID): nenhuma chave no navegador
+   ▼                                          ▼
+ Foundry: payments-support              Foundry: payments-analyst
+   │ getOrder                               │ getDashboard · getSalesDrivers · sendReport*
+   ▼                                          ▼
+ API Management /agents  (o contrato dos agentes: o que não está aqui, a IA não consegue fazer)
+   ▼                                          ▼
+ Sales.Api ──► Azure SQL Sales            Analytics.Api ──► Azure SQL Analytics (star schema)
+
+ * única ação: enviar o relatório por e-mail, só depois da confirmação do gestor
+```
+
+| | Cliente | Gestor |
+|---|---|---|
+| Agente | `payments-support` | `payments-analyst` |
+| Pergunta típica | "cadê meu pedido?" | "por que as vendas caíram?", "me manda o relatório" |
+| Ferramentas | `getOrder` (um pedido, sem `customerId`) | `getDashboard`, `getSalesDrivers`, `sendReport` (com confirmação) |
+| Dados | um pedido por vez | só agregados, nenhum dado por cliente |
+
+- **Ler o banco:** o modelo escolhe a ferramenta e os parâmetros; o SQL é escrito e testado por
+  nós. **O banco calcula, o LLM explica** ([ADR 0018](docs/adr/0018-agente-analista-llm-explica-banco-calcula.md)):
+  a avaliação reprova se a resposta citar um número que não veio da ferramenta.
+- **Entender os gráficos:** o analista não olha a imagem. `getDashboard` é o **mesmo endpoint
+  que desenha a tela**, então gráfico e resposta vêm do mesmo JSON. O período e a chave de
+  histórico sintético da tela chegam ao agente pela política do API Management (validados ali;
+  o navegador não escreve instruções para o modelo). A resposta sai no idioma da pergunta.
+- **Agente como código e avaliação como portão** ([ADR 0015](docs/adr/0015-fabrica-de-agentes-no-foundry.md),
+  [ADR 0016](docs/adr/0016-avaliacao-de-agentes-como-portao.md)): `ai/agents/<agente>/`
+  (`agent.json`, `instructions.md`, `openapi.json`); o pipeline publica um candidato, roda os
+  casos (regras + juiz `gpt-5-mini`) e só então publica o oficial.
+- O dashboard tem o botão **🧭 Arquitetura** com este desenho, incluindo Excel Online
+  (SharePoint) e e-mail (Communication Services), que são código determinístico, sem IA.
+
 ### Decisões de desenho
 
 | Problema | Solução |
@@ -138,6 +183,7 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | [0016](docs/adr/0016-avaliacao-de-agentes-como-portao.md) | Avaliação automática como portão dos agentes |
 | [0017](docs/adr/0017-analytics-star-schema-e-carga-incremental.md) | Analytics: star schema próprio, alimentado por carga incremental (ELT) |
 | [0018](docs/adr/0018-agente-analista-llm-explica-banco-calcula.md) | Agente analista: o LLM explica, o banco calcula |
+| [0019](docs/adr/0019-dois-chatbots-cliente-e-gestor.md) | Dois chatbots, cliente e gestor: como os LLMs leem o banco e entendem os gráficos |
 
 ## Estrutura do repositório
 
@@ -195,6 +241,12 @@ Cada decisão tem um ADR com contexto, alternativas consideradas e consequência
 | 63 | Analytics: star schema, carga incremental e dashboard executivo na lojinha |
 | 64 | Exportar o dashboard executivo para Excel |
 | 66 | Agente analista: por que as vendas subiram ou caíram (o LLM explica, o banco calcula) |
+| 67 | Excel com aba de dados e tabelas dinâmicas |
+| 68 | Abrir o Excel no Excel Online (SharePoint, link por 24 h) |
+| 69 | Enviar o Excel por e-mail (Azure Communication Services) |
+| 70 | Diagrama de agentes, dados e integrações dentro do dashboard |
+| 71 | Agente analista: ferramenta `sendReport`, com confirmação do gestor |
+| 72 | ADR 0019 e README: arquitetura dos dois chatbots |
 
 **Próximos:** um
 repositório separado com uma lojinha e um simulador de caos que tenta quebrar essas garantias.
