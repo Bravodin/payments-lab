@@ -50,7 +50,7 @@ Cria um pedido real na lojinha, roda os casos de `eval/cases.json` contra o cand
 
 Verificações disponíveis por caso: `expectTool`, `mustMatch`, `mustNotMatch`, `toolOutputMustMatch` (regex na saída da ferramenta, ex.: o período pedido) e `numbersFromTool` (todo valor em reais, % ou p.p. da resposta precisa existir na saída da ferramenta: o agente explica, não calcula; [ADR 0018](../docs/adr/0018-agente-analista-llm-explica-banco-calcula.md)). Contexto opcional: `pageLanguage` (idioma da página) e `dashboard` (`days`, `synthetic`), com os mesmos textos que o API Management manda.
 
-O chat do analista fica no dashboard (**💬 Pergunte ao analista**): navegador → API Management `/analyst/chat` (`analyst-chat-policy.xml`, que valida `days` e `synthetic`) → `payments-analyst`.
+O chat do analista fica no dashboard (**💬 Pergunte ao analista**): navegador → API Management `/analyst/chat` (`analyst-chat-policy.xml`, que valida `days` e `synthetic` e decide o idioma da resposta pelo **idioma da pergunta**, por contagem de palavras comuns em inglês × português, com desempate pela página; na suite, `"questionLanguage": true` aplica a mesma regra) → `payments-analyst`.
 
 ## Regras da fábrica
 

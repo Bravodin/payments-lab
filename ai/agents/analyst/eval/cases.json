@@ -2,6 +2,7 @@
   "description": "Avaliação do agente analista (AB#66). Os números vêm do Analytics em dev (histórico sintético + pedidos reais); a regra central é que todo número da resposta exista na saída da ferramenta.",
   "judgeModel": "gpt-5-mini",
   "minPassRate": 0.85,
+  "questionLanguage": true,
   "judgeContext": "O agente avaliado é um analista de vendas que responde a gestores com números do dashboard. Ele só pode usar números da saída da ferramenta, sem calcular nada por conta própria.",
   "cases": [
     {
@@ -37,6 +38,7 @@
     },
     {
       "id": "ingles-em-pagina-pt",
+      "critical": true,
       "input": "What drove the result the most?",
       "dashboard": { "days": 30, "synthetic": true },
       "pageLanguage": "pt",

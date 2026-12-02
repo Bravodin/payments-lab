@@ -35,6 +35,17 @@
       return !(raw != null && raw.Type == JTokenType.Boolean && !(bool)raw);
     }" />
     <set-variable name="lang" value="@((string)((JObject)context.Variables["request"])?["lang"] == "en" ? "en" : "pt")" />
+    <!-- Idioma da resposta = idioma da pergunta (contagem de palavras comuns em inglês × português);
+         empate = idioma da página. Só com o idioma da página, o gpt-4.1-mini respondia em português a
+         perguntas em inglês feitas na página em português. Mesma regra em ai/evaluate-agent.js. -->
+    <set-variable name="replyLang" value="@{
+      var text = ((string)((JObject)context.Variables["request"])?["message"] ?? "").ToLowerInvariant();
+      // Regex.Matches não é permitido em políticas; Split com grupo não capturante: pedaços − 1 = ocorrências.
+      var en = System.Text.RegularExpressions.Regex.Split(text, @"(?<!\p{L})(?:the|why|what|how|which|who|did|does|is|are|was|were|sales|orders|order|of|to|and|went|go|up|down|drove|drive|most|result|rate|payment|payments|approval|conversion|ticket|average|compared|previous|period|last|this|month|week|tell|about|can|you|please|show|explain)(?!\p{L})").Length - 1;
+      var pt = System.Text.RegularExpressions.Regex.Split(text, @"(?<!\p{L})(?:que|por|porque|vendas|venda|como|qual|quais|quanto|est[aá]|foi|os|do|da|dos|das|na|em|um|uma|mais|pedidos|pedido|subiram|ca[ií]ram|caiu|subiu|aprova[cç][aã]o|convers[aã]o|m[eé]dio|per[ií]odo|anterior|m[eê]s|semana|explica|mostra|e)(?!\p{L})").Length - 1
+        + (System.Text.RegularExpressions.Regex.IsMatch(text, "[ãõçáéíóúâêà]") ? 2 : 0);
+      return en > pt ? "en" : pt > en ? "pt" : (string)context.Variables["lang"];
+    }" />
     <choose>
       <when condition="@{
         var body = (JObject)context.Variables["request"];
@@ -69,9 +80,9 @@
           new JObject(
             new JProperty("type", "message"),
             new JProperty("role", "developer"),
-            new JProperty("content", (string)context.Variables["lang"] == "en"
-              ? "Idioma da página do cliente: inglês (en). Use-o quando a mensagem do cliente não deixar o idioma claro."
-              : "Idioma da página do cliente: português (pt). Use-o quando a mensagem do cliente não deixar o idioma claro.")),
+            new JProperty("content", (string)context.Variables["replyLang"] == "en"
+              ? "Idioma da pergunta do gestor: inglês (en). Responda inteiramente nesse idioma."
+              : "Idioma da pergunta do gestor: português (pt). Responda inteiramente nesse idioma.")),
           new JObject(
             new JProperty("type", "message"),
             new JProperty("role", "developer"),

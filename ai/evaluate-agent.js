@@ -54,9 +54,26 @@ const PAGE_LANGUAGE = {
 const DASHBOARD_CONTEXT = ({ days, synthetic }) =>
   `Painel do gestor: período days=${days} (últimos ${days} dias); histórico sintético synthetic=${synthetic}.`;
 
+// Analista (suite com "questionLanguage": true): o idioma vai pelo da PERGUNTA, como na política
+// analyst-chat-policy.xml (mesmas palavras, mesmo desempate pela página).
+const QUESTION_LANGUAGE = {
+  pt: "Idioma da pergunta do gestor: português (pt). Responda inteiramente nesse idioma.",
+  en: "Idioma da pergunta do gestor: inglês (en). Responda inteiramente nesse idioma.",
+};
+const EN_WORDS = /(?<!\p{L})(the|why|what|how|which|who|did|does|is|are|was|were|sales|orders|order|of|to|and|went|go|up|down|drove|drive|most|result|rate|payment|payments|approval|conversion|ticket|average|compared|previous|period|last|this|month|week|tell|about|can|you|please|show|explain)(?!\p{L})/gu;
+const PT_WORDS = /(?<!\p{L})(que|por|porque|vendas|venda|como|qual|quais|quanto|est[aá]|foi|os|do|da|dos|das|na|em|um|uma|mais|pedidos|pedido|subiram|ca[ií]ram|caiu|subiu|aprova[cç][aã]o|convers[aã]o|m[eé]dio|per[ií]odo|anterior|m[eê]s|semana|explica|mostra|e)(?!\p{L})/gu;
+function questionLanguage(question, pageLanguage) {
+  const text = question.toLowerCase();
+  const en = (text.match(EN_WORDS) ?? []).length;
+  const pt = (text.match(PT_WORDS) ?? []).length + (/[ãõçáéíóúâêà]/u.test(text) ? 2 : 0);
+  return en > pt ? "en" : pt > en ? "pt" : pageLanguage;
+}
+
 async function askAgent(question, pageLanguage, dashboard) {
   const context = [
-    ...(pageLanguage ? [PAGE_LANGUAGE[pageLanguage]] : []),
+    ...(suite.questionLanguage
+      ? [QUESTION_LANGUAGE[questionLanguage(question, pageLanguage ?? "pt")]]
+      : pageLanguage ? [PAGE_LANGUAGE[pageLanguage]] : []),
     ...(dashboard ? [DASHBOARD_CONTEXT(dashboard)] : []),
   ];
   const input = context.length
