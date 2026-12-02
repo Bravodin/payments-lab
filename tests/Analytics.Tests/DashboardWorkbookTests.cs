@@ -93,14 +93,117 @@ public sealed class DashboardWorkbookTests
         Assert.Equal("Mug", workbook.Worksheet("Products").Cell(2, 1).GetString());
     }
 
+    // ---------- aba Dados e tabelas dinâmicas (AB#67) ----------
+
+    private static readonly SalesLine[] Lines =
+    [
+        // 01/12/2026 é terça (DayOfWeek 3 no warehouse): semana começa na segunda, 30/11.
+        new(new DateOnly(2026, 12, 1), 3, "Paid", "CANECA", 2, 45m, 90m, IsSynthetic: false),
+        new(new DateOnly(2026, 12, 1), 3, "PaymentFailed", "BONE", 1, 60m, 60m, IsSynthetic: false),
+        // 29/11/2026 é domingo (1): pertence à semana de segunda, 23/11.
+        new(new DateOnly(2026, 11, 29), 1, "Paid", "CAMISETA-P", 1, 80m, 80m, IsSynthetic: true),
+    ];
+
+    [Fact]
+    public void WithoutLinesThereIsNoDataSheet()
+    {
+        using var workbook = Open(Sample(), english: false);
+
+        Assert.False(workbook.TryGetWorksheet("Dados", out _));
+    }
+
+    [Fact]
+    public void TheDataSheetHasOneRowPerOrderItem()
+    {
+        using var workbook = Open(Sample(), english: false, Lines);
+        var data = workbook.Worksheet("Dados");
+        var table = data.Tables.Single();
+
+        Assert.Equal(Lines.Length, table.DataRange.RowCount());
+        Assert.Equal(
+            ["Data", "Semana (segunda)", "Dia da semana", "Produto", "SKU", "Status", "Quantidade", "Preço unitário", "Valor", "Receita paga", "Origem"],
+            table.Fields.Select(f => f.Name));
+
+        var first = table.DataRange.Row(1);
+        Assert.Equal(new DateTime(2026, 11, 30), first.Cell(2).GetDateTime());
+        Assert.Equal("3 · Terça", first.Cell(3).GetString());
+        Assert.Equal("Caneca", first.Cell(4).GetString());
+        Assert.Equal("Pago", first.Cell(6).GetString());
+        Assert.Equal("Real", first.Cell(11).GetString());
+
+        // Receita paga só conta itens de pedidos pagos: a soma é o TPV.
+        var declined = table.DataRange.Row(2);
+        Assert.Equal("Pagamento recusado", declined.Cell(6).GetString());
+        Assert.Equal(60m, declined.Cell(9).GetValue<decimal>());
+        Assert.Equal(0m, declined.Cell(10).GetValue<decimal>());
+
+        var sunday = table.DataRange.Row(3);
+        Assert.Equal(new DateTime(2026, 11, 23), sunday.Cell(2).GetDateTime());
+        Assert.Equal("1 · Domingo", sunday.Cell(3).GetString());
+        Assert.Equal("Sintético", sunday.Cell(11).GetString());
+    }
+
+    [Fact]
+    public void ThePivotTablesAreBuiltOnTheDataTable()
+    {
+        using var workbook = Open(Sample(), english: false, Lines);
+
+        var byWeek = workbook.Worksheet("Dinâmica produto × semana").PivotTables.Single();
+        Assert.Equal(["Produto"], byWeek.RowLabels.Select(f => f.SourceName));
+        Assert.Equal(["Semana (segunda)"], byWeek.ColumnLabels.Select(f => f.SourceName));
+        Assert.Equal(["Origem"], byWeek.ReportFilters.Select(f => f.SourceName));
+        Assert.Equal("Receita paga", byWeek.Values.Single().SourceName);
+
+        var byWeekday = workbook.Worksheet("Dinâmica dia da semana").PivotTables.Single();
+        Assert.Equal(["Dia da semana"], byWeekday.RowLabels.Select(f => f.SourceName));
+        Assert.Equal(["Status"], byWeekday.ColumnLabels.Select(f => f.SourceName));
+    }
+
+    [Fact]
+    public void ThePivotTablesRefreshWhenTheFileIsOpened()
+    {
+        // O ClosedXML grava, mas não lê de volta, o refreshOnLoad: confere direto no XML do arquivo.
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(DashboardWorkbook.Build(Sample(), false, Lines)));
+        var caches = zip.Entries.Where(e => e.Name.StartsWith("pivotCacheDefinition", StringComparison.Ordinal) && e.Name.EndsWith(".xml", StringComparison.Ordinal)).ToList();
+
+        Assert.NotEmpty(caches);
+        foreach (var cache in caches)
+        {
+            using var reader = new StreamReader(cache.Open());
+            Assert.Contains("refreshOnLoad=\"1\"", reader.ReadToEnd(), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void AnEmptyPeriodStillProducesAValidWorkbook()
+    {
+        using var workbook = Open(Sample(), english: false, []);
+
+        Assert.Single(workbook.Worksheet("Dados").Tables);
+        Assert.Single(workbook.Worksheet("Dinâmica dia da semana").PivotTables);
+    }
+
+    [Fact]
+    public void TheDataSheetSpeaksEnglishWhenAsked()
+    {
+        using var workbook = Open(Sample(), english: true, Lines);
+        var row = workbook.Worksheet("Data").Tables.Single().DataRange.Row(1);
+
+        Assert.Equal("3 · Tuesday", row.Cell(3).GetString());
+        Assert.Equal("Mug", row.Cell(4).GetString());
+        Assert.Equal("Paid", row.Cell(6).GetString());
+        Assert.Single(workbook.Worksheet("Pivot product × week").PivotTables);
+    }
+
     [Fact]
     public void TheFileNameHasTheBusinessDayAndThePeriod()
     {
         Assert.Equal("dashboard-2026-12-01-30d.xlsx", DashboardWorkbook.FileName(Sample()));
     }
 
-    private static XLWorkbook Open(DashboardResponse dashboard, bool english) =>
-        new(new MemoryStream(DashboardWorkbook.Build(dashboard, english)));
+    // Abre a planilha salva (não o objeto em memória): testa o arquivo que o Excel recebe.
+    private static XLWorkbook Open(DashboardResponse dashboard, bool english, IReadOnlyList<SalesLine>? lines = null) =>
+        new(new MemoryStream(DashboardWorkbook.Build(dashboard, english, lines)));
 
     private static IXLRow Kpi(IXLWorksheet sheet, string label) =>
         sheet.RowsUsed().Single(r => r.Cell(1).GetString() == label);

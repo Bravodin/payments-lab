@@ -161,6 +161,12 @@ public sealed class DashboardQueryTests(WarehouseFixture db) : IAsyncLifetime
         Assert.Equal(kpis.GetProperty("paidOrders").GetProperty("current").GetDecimal(), Current("Pedidos pagos"));
         Assert.Equal(kpis.GetProperty("conversion").GetProperty("current").GetDecimal(), Current("Conversão"));
         Assert.Equal(150m, Current("TPV (volume pago)"));
+
+        // Aba Dados (AB#67): uma linha por item do período; a receita paga soma o TPV da tela.
+        var data = workbook.Worksheet("Dados").Tables.Single();
+        var paidRevenue = data.DataRange.Rows().Sum(r => r.Field("Receita paga").GetValue<decimal>());
+        Assert.Equal(kpis.GetProperty("tpv").GetProperty("current").GetDecimal(), paidRevenue);
+        Assert.Equal(2, workbook.Worksheets.Count(s => s.PivotTables.Any()));
     }
 
     private DashboardQuery Query() =>

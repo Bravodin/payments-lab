@@ -6,6 +6,8 @@ namespace Analytics.Api.Features.Dashboard;
 // Exportação do dashboard para Excel (AB#64). Recebe o mesmo DashboardResponse do JSON, então
 // a planilha nunca tem um número que a tela não tenha: nada de consulta ou cálculo próprio além
 // das variações (atual × anterior), feitas do mesmo jeito que a tela.
+// Com as linhas de venda (AB#67), ganha a aba "Dados" (um item de pedido por linha, como tabela do
+// Excel) e tabelas dinâmicas prontas sobre ela, que o Excel recalcula ao abrir.
 public static class DashboardWorkbook
 {
     public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -68,7 +70,15 @@ public static class DashboardWorkbook
         return $"dashboard-{BusinessCalendar.DayOf(dashboard.Period.To):yyyy-MM-dd}-{dashboard.Period.Days}d.xlsx";
     }
 
-    public static byte[] Build(DashboardResponse dashboard, bool english)
+    private static readonly Dictionary<string, (string Pt, string En)> Statuses = new()
+    {
+        ["Paid"] = ("Pago", "Paid"),
+        ["PaymentFailed"] = ("Pagamento recusado", "Payment declined"),
+        ["Cancelled"] = ("Cancelado", "Cancelled"),
+        ["PendingPayment"] = ("Aguardando pagamento", "Awaiting payment"),
+    };
+
+    public static byte[] Build(DashboardResponse dashboard, bool english, IReadOnlyList<SalesLine>? lines = null)
     {
         ArgumentNullException.ThrowIfNull(dashboard);
         string T(string pt, string en) => english ? en : pt;
@@ -80,6 +90,11 @@ public static class DashboardWorkbook
         TopProducts(workbook.AddWorksheet(T("Produtos", "Products")), dashboard, english);
         Weekdays(workbook.AddWorksheet(T("Dia da semana", "Weekday")), dashboard, english);
         Quality(workbook.AddWorksheet(T("Qualidade dos dados", "Data quality")), dashboard, english);
+        if (lines != null)
+        {
+            var data = Data(workbook.AddWorksheet(T("Dados", "Data")), lines, english);
+            Pivots(workbook, data, english);
+        }
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -257,6 +272,104 @@ public static class DashboardWorkbook
 
         Finish(sheet, 1, skipRows: [row]);
     }
+
+    // ---------- dados e tabelas dinâmicas (AB#67) ----------
+
+    // Nomes das colunas da aba Dados; as tabelas dinâmicas se referem a elas pelo nome.
+    private sealed record Columns(
+        string Day, string Week, string Weekday, string Product, string Sku, string Status,
+        string Quantity, string UnitPrice, string Value, string PaidRevenue, string Origin)
+    {
+        public static Columns For(bool en) => en
+            ? new("Date", "Week (Monday)", "Weekday", "Product", "SKU", "Status", "Quantity", "Unit price", "Value", "Paid revenue", "Origin")
+            : new("Data", "Semana (segunda)", "Dia da semana", "Produto", "SKU", "Status", "Quantidade", "Preço unitário", "Valor", "Receita paga", "Origem");
+    }
+
+    private static IXLTable Data(IXLWorksheet sheet, IReadOnlyList<SalesLine> lines, bool en)
+    {
+        string T(string pt, string english) => en ? english : pt;
+        var c = Columns.For(en);
+        var names = en ? WeekdaysEn : WeekdaysPt;
+        Header(sheet, 1, c.Day, c.Week, c.Weekday, c.Product, c.Sku, c.Status, c.Quantity, c.UnitPrice, c.Value, c.PaidRevenue, c.Origin);
+
+        var row = 1;
+        foreach (var line in lines)
+        {
+            row++;
+            var weekday = line.DayOfWeek is >= 1 and <= 7 ? line.DayOfWeek : 1;
+            // Semana começando na segunda: domingo (1) volta 6 dias, segunda (2) fica, terça (3) volta 1...
+            var monday = line.Day.AddDays(-((weekday + 5) % 7));
+            sheet.Cell(row, 1).Value = line.Day.ToDateTime(TimeOnly.MinValue);
+            sheet.Cell(row, 2).Value = monday.ToDateTime(TimeOnly.MinValue);
+            // "1 · Domingo": o número mantém a ordem da semana na tabela dinâmica.
+            sheet.Cell(row, 3).Value = $"{weekday} · {names[weekday - 1]}";
+            sheet.Cell(row, 4).Value = Products.TryGetValue(line.Sku, out var product) ? (en ? product.En : product.Pt) : line.Sku;
+            sheet.Cell(row, 5).Value = line.Sku;
+            sheet.Cell(row, 6).Value = Statuses.TryGetValue(line.Status, out var status) ? (en ? status.En : status.Pt) : line.Status;
+            sheet.Cell(row, 7).Value = line.Quantity;
+            sheet.Cell(row, 8).Value = line.UnitPrice;
+            sheet.Cell(row, 9).Value = line.LineTotal;
+            // Receita paga = valor do item só quando o pedido foi pago (soma = TPV da tela).
+            sheet.Cell(row, 10).Value = line.Status == "Paid" ? line.LineTotal : 0m;
+            sheet.Cell(row, 11).Value = line.IsSynthetic ? T("Sintético", "Synthetic") : T("Real", "Real");
+        }
+
+        if (lines.Count == 0)
+        {
+            // Tabela do Excel precisa de ao menos uma linha de dados.
+            row = 2;
+        }
+
+        var table = sheet.Range(1, 1, row, 11).CreateTable(en ? "SalesData" : "DadosVendas");
+        table.Theme = XLTableTheme.TableStyleLight9;
+        sheet.Column(1).Style.NumberFormat.Format = DateFormat;
+        sheet.Column(2).Style.NumberFormat.Format = DateFormat;
+        sheet.Column(7).Style.NumberFormat.Format = Integer;
+        sheet.Column(8).Style.NumberFormat.Format = Money;
+        sheet.Column(9).Style.NumberFormat.Format = Money;
+        sheet.Column(10).Style.NumberFormat.Format = Money;
+        Finish(sheet, 1);
+        return table;
+    }
+
+    private static void Pivots(XLWorkbook workbook, IXLTable data, bool en)
+    {
+        string T(string pt, string english) => en ? english : pt;
+        var c = Columns.For(en);
+
+        // 1. Receita paga por produto × semana, com filtro de origem (real/sintético).
+        var weekly = workbook.AddWorksheet(T("Dinâmica produto × semana", "Pivot product × week"));
+        weekly.Cell(1, 1).Value = T("Receita paga por produto e semana. Arraste os campos para montar outra visão.",
+            "Paid revenue by product and week. Drag the fields to build another view.");
+        weekly.Cell(1, 1).Style.Font.SetItalic();
+        weekly.Cell(2, 1).Value = RefreshHint(en);
+        weekly.Cell(2, 1).Style.Font.SetFontColor(XLColor.Gray);
+        var byWeek = weekly.PivotTables.Add(T("ProdutoPorSemana", "ProductByWeek"), weekly.Cell(4, 1), data);
+        byWeek.ReportFilters.Add(c.Origin);
+        byWeek.RowLabels.Add(c.Product);
+        byWeek.ColumnLabels.Add(c.Week);
+        byWeek.Values.Add(c.PaidRevenue, T("Receita paga ", "Paid revenue ")).SetSummaryFormula(XLPivotSummary.Sum).NumberFormat.Format = Money;
+        byWeek.PivotCache.SetRefreshDataOnOpen(true);
+
+        // 2. Por dia da semana: receita paga e itens, e o status dos itens.
+        var weekdays = workbook.AddWorksheet(T("Dinâmica dia da semana", "Pivot weekday"));
+        weekdays.Cell(1, 1).Value = T("Receita paga e itens por dia da semana e status do pedido.",
+            "Paid revenue and items by weekday and order status.");
+        weekdays.Cell(1, 1).Style.Font.SetItalic();
+        weekdays.Cell(2, 1).Value = RefreshHint(en);
+        weekdays.Cell(2, 1).Style.Font.SetFontColor(XLColor.Gray);
+        var byWeekday = weekdays.PivotTables.Add(T("DiaDaSemana", "Weekday"), weekdays.Cell(4, 1), data);
+        byWeekday.ReportFilters.Add(c.Origin);
+        byWeekday.RowLabels.Add(c.Weekday);
+        byWeekday.ColumnLabels.Add(c.Status);
+        byWeekday.Values.Add(c.Quantity, T("Itens ", "Items ")).SetSummaryFormula(XLPivotSummary.Sum).NumberFormat.Format = Integer;
+        byWeekday.PivotCache.SetRefreshDataOnOpen(true);
+    }
+
+    // O Excel monta a tabela dinâmica ao abrir (refreshOnLoad); se um leitor não fizer isso, basta atualizar.
+    private static string RefreshHint(bool en) => en
+        ? "If the table looks empty, right-click it and choose Refresh."
+        : "Se a tabela aparecer vazia, clique nela com o botão direito e escolha Atualizar.";
 
     // ---------- formatação ----------
 

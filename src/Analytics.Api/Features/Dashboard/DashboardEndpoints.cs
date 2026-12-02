@@ -34,15 +34,18 @@ public static class DashboardEndpoints
 
     private static async Task<IResult> GetExcelAsync(
         DashboardQuery query,
+        SalesLinesQuery linesQuery,
         CancellationToken cancellationToken,
         int days = 30,
         bool synthetic = true,
         string? lang = null)
     {
         var dashboard = await query.GetAsync(days, synthetic, cancellationToken);
+        // Mesmo período do dashboard: a aba Dados e as tabelas dinâmicas batem com a tela (AB#67).
+        var lines = await linesQuery.GetAsync(dashboard.Period, synthetic, cancellationToken);
         var english = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
         return Results.File(
-            DashboardWorkbook.Build(dashboard, english),
+            DashboardWorkbook.Build(dashboard, english, lines),
             DashboardWorkbook.ContentType,
             DashboardWorkbook.FileName(dashboard));
     }

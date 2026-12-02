@@ -59,6 +59,11 @@ próprio além das variações (feitas como na tela): os números do Excel são 
 | Produtos | top 5 por receita: unidades e receita |
 | Dia da semana | média de pedidos e de TPV por dia da semana |
 | Qualidade dos dados | cada checagem (OK e valor), frescor e contagens de cada fonte |
+| Dados | uma linha por **item de pedido** do período (tabela do Excel com filtros): data, semana (segunda), dia da semana, produto, SKU, status, quantidade, preço, valor, **receita paga** (valor só de pedido pago; a soma é o TPV) e origem (real/sintético). Nenhum id de pedido ou cliente |
+| Dinâmica produto × semana | tabela dinâmica: receita paga por produto e semana, filtro de origem |
+| Dinâmica dia da semana | tabela dinâmica: itens por dia da semana e status do pedido, filtro de origem |
+
+As tabelas dinâmicas usam a aba Dados como fonte e são montadas pelo Excel ao abrir o arquivo (`refreshOnLoad`); o gestor arrasta os campos para outras visões. Os números da aba Dados vêm de `dw.FactOrderLine` com o mesmo período e filtro de sintéticos da tela (AB#67).
 
 Nome do arquivo: `dashboard-<dia de negócio>-<N>d.xlsx`. Gerado com ClosedXML (MIT).
 
