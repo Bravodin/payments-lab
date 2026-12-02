@@ -47,6 +47,11 @@ spec:
               value: "60"
             - name: Elt__SyntheticHistoryDays
               value: "90"
+            # Excel Online (AB#68): site do SharePoint do tenant onde a planilha é gravada. A identidade
+            # desta carga tem Sites.ReadWrite.All no Graph (demonstração; ver docs/analytics/metricas.md).
+            # Vazio = botão responde 503.
+            - name: ExcelOnline__Site
+              value: "manuelbravocgmail.sharepoint.com:/sites/PaymentsLab2"
             # Login pelo Entra com o token do Workload Identity: sem senha. Warehouse com
             # leitura e escrita; Sales e Payments só com SELECT nas tabelas de origem.
             - name: ConnectionStrings__Analytics

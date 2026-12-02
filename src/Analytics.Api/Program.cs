@@ -30,6 +30,11 @@ builder.Services.AddScoped<DashboardQuery>();
 builder.Services.AddScoped<SalesDriversQuery>();
 builder.Services.AddScoped<SalesLinesQuery>();
 
+// Excel Online (AB#68): SharePoint pelo Graph com a identidade da carga. Sem ExcelOnline:Site, desligado.
+builder.Services.AddOptions<ExcelOnlineOptions>().Bind(builder.Configuration.GetSection(ExcelOnlineOptions.SectionName));
+builder.Services.AddSingleton<Azure.Core.TokenCredential>(_ => new Azure.Identity.DefaultAzureCredential());
+builder.Services.AddHttpClient<ExcelOnlinePublisher>(client => client.Timeout = TimeSpan.FromSeconds(30));
+
 // A carga roda em segundo plano, a não ser que seja desligada (testes chamam o EltJob direto).
 if (builder.Configuration.GetValue("Elt:Enabled", true))
 {

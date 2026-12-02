@@ -378,6 +378,29 @@ function applyFilters() {
   if (!$("analyst").hidden) renderAnalystContext();
 }
 
+// Excel Online (AB#68): a API grava a planilha no SharePoint e devolve o link. A aba é aberta antes
+// da chamada (senão o navegador bloqueia o pop-up) e recebe o endereço quando o link chega.
+$("open-excel-online").onclick = async () => {
+  const button = $("open-excel-online");
+  const tab = window.open("", "_blank");
+  if (tab) tab.document.write(`<p style="font-family:sans-serif">${esc(tr("Preparando a planilha no Excel Online…", "Preparing the workbook in Excel Online…"))}</p>`);
+  button.disabled = true;
+  try {
+    const response = await fetch(
+      `${API}/analytics/dashboard.xlsx/online?days=${days}&synthetic=${synthetic}&lang=${LANG}`,
+      { method: "POST", signal: AbortSignal.timeout(60000) });
+    const result = await response.json();
+    if (!response.ok || !result.url) throw new Error(result.error || response.status);
+    if (tab) tab.location = result.url; else window.location = result.url;
+  } catch {
+    if (tab) tab.close();
+    alert(tr("Não foi possível abrir no Excel Online agora. Use Exportar Excel.",
+      "Couldn't open in Excel Online right now. Use Export to Excel."));
+  } finally {
+    button.disabled = false;
+  }
+};
+
 // Excel com os mesmos números da tela (AB#64): mesmo período, mesma chave e o idioma da página.
 // Link direto: a API responde com Content-Disposition: attachment, então o navegador baixa.
 function updateExport() {

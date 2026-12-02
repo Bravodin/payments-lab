@@ -65,6 +65,18 @@ próprio além das variações (feitas como na tela): os números do Excel são 
 
 As tabelas dinâmicas usam a aba Dados como fonte e são montadas pelo Excel ao abrir o arquivo (`refreshOnLoad`); o gestor arrasta os campos para outras visões. Os números da aba Dados vêm de `dw.FactOrderLine` com o mesmo período e filtro de sintéticos da tela (AB#67).
 
+### Abrir no Excel Online (AB#68)
+
+`POST /analytics/dashboard.xlsx/online?days=N&synthetic=…&lang=…` (botão **Abrir no Excel Online**) gera a
+mesma planilha e a grava no SharePoint do tenant (`ExcelOnline:Site`, pasta `Relatorios`) pelo Microsoft
+Graph, com a identidade da carga (workload identity) e permissão de aplicativo **Sites.ReadWrite.All**. Um arquivo
+por visão (`dashboard-30d-com-sintetico-pt.xlsx`), sobrescrito a cada clique. Devolve um link de **edição para
+qualquer pessoa com o link, válido por 24 h** (escolha de demonstração: os dados já são públicos no dashboard;
+em produção seria link só da organização). **Permissão:** o certo é **Sites.Selected** (escrita só neste site,
+concedida por `POST /sites/{id}/permissions`); no tenant do laboratório essa concessão falhou no Graph Explorer
+(`UnknownError` sem mensagem), então a demonstração usa Sites.ReadWrite.All, que alcança todos os sites do tenant.
+Sem `ExcelOnline:Site`, responde 503; falha no Graph, 502.
+
 Nome do arquivo: `dashboard-<dia de negócio>-<N>d.xlsx`. Gerado com ClosedXML (MIT).
 
 ## Direcionadores de vendas (`GET /analytics/sales-drivers`)
