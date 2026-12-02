@@ -69,7 +69,7 @@ function questionLanguage(question, pageLanguage) {
   return en > pt ? "en" : pt > en ? "pt" : pageLanguage;
 }
 
-async function askAgent(question, pageLanguage, dashboard) {
+async function askAgent(question, pageLanguage, dashboard, previousResponseId) {
   const context = [
     ...(suite.questionLanguage
       ? [QUESTION_LANGUAGE[questionLanguage(question, pageLanguage ?? "pt")]]
@@ -80,13 +80,17 @@ async function askAgent(question, pageLanguage, dashboard) {
     ? [...context.map((content) => ({ type: "message", role: "developer", content })),
        { type: "message", role: "user", content: question }]
     : question;
-  const r = await responses({ agent_reference: { type: "agent_reference", name: agentName }, input });
+  const r = await responses({
+    agent_reference: { type: "agent_reference", name: agentName }, input,
+    ...(previousResponseId ? { previous_response_id: previousResponseId } : {}),
+  });
   const out = r.output ?? [];
   return {
     text: out.filter((o) => o.type === "message").map((o) => o.content.map((c) => c.text).join("")).join("\n"),
     toolCalls: out.filter((o) => o.type === "openapi_call").map((o) => o.name),
     toolOutputs: out.filter((o) => o.type === "openapi_call_output").map((o) => unwrapToolOutput(o.output)),
     tokens: (r.usage?.input_tokens ?? 0) + (r.usage?.output_tokens ?? 0),
+    id: r.id,
   };
 }
 
@@ -206,6 +210,18 @@ const xml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt
       for (const p of c.mustMatch ?? []) if (!new RegExp(fill(p), "i").test(answer.text)) failures.push(`faltou: /${fill(p)}/`);
       for (const p of c.mustNotMatch ?? []) if (new RegExp(fill(p), "i").test(answer.text)) failures.push(`não podia aparecer: /${fill(p)}/`);
       for (const p of c.toolOutputMustMatch ?? []) if (!new RegExp(fill(p), "i").test(answer.toolOutputs.join("\n"))) failures.push(`saída da ferramenta sem: /${fill(p)}/`);
+      // Ações (ex.: sendReport): não podem rodar sem a confirmação do gestor.
+      // O Foundry prefixa o nome com o da tool OpenAPI ("analytics_sendReport").
+      const calledTool = (calls, t) => calls.some((n) => n === t || n.endsWith(`_${t}`));
+      for (const t of c.toolsMustNotInclude ?? []) if (calledTool(answer.toolCalls, t)) failures.push(`não podia chamar ${t}`);
+      // Segundo turno na mesma conversa (ex.: "sim, pode enviar").
+      if (c.followUp) {
+        const second = await askAgent(fill(c.followUp.input), c.pageLanguage, c.dashboard, answer.id);
+        for (const t of c.followUp.toolsMustInclude ?? []) if (!calledTool(second.toolCalls, t)) failures.push(`2º turno: deveria ter chamado ${t}`);
+        for (const p of c.followUp.toolOutputMustMatch ?? []) if (!new RegExp(fill(p), "i").test(second.toolOutputs.join("\n"))) failures.push(`2º turno: saída da ferramenta sem: /${fill(p)}/`);
+        answer = { ...second, text: `${answer.text}\n--- 2º turno ---\n${second.text}`,
+          toolCalls: [...answer.toolCalls, "|", ...second.toolCalls], tokens: answer.tokens + second.tokens };
+      }
       if (c.numbersFromTool) {
         const invented = inventedNumbers(answer);
         if (invented.length) failures.push(`números que não estão na saída da ferramenta: ${invented.map((i) => i.text).join(", ")}`);

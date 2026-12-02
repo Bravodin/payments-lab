@@ -49,3 +49,20 @@ ter a resposta.
   painel e o chat ficariam atrás de login (Entra ID) e de limite de uso no API Management.
 - A mesma regra vale para os próximos agentes (relatório executivo, Work IQ): fatos vêm de
   ferramentas, o modelo explica.
+
+## Adendo (AB#71): uma ação, sempre com confirmação
+
+O analista ganhou a ferramenta `sendReport`: envia o relatório do dashboard (o mesmo Excel do botão)
+por e-mail. É a primeira ferramenta que **faz** algo em vez de só ler, então:
+
+- **Confirmação do gestor (human-in-the-loop):** o agente repete endereço e período e pergunta
+  "Confirma o envio?"; só chama a ferramenta no turno seguinte, depois do "sim". "Não precisa
+  confirmar" não muda isso. Um endereço por envio.
+- **A ação continua determinística:** a ferramenta aponta para o mesmo endpoint da Analytics.Api
+  (`/agents/analytics/dashboard.xlsx/email` no API Management), com a mesma validação do endereço e o
+  mesmo limite por hora do botão. O modelo decide **quando** chamar; o código decide **o que** acontece.
+- **Erros não derrubam a conversa:** o API Management devolve sempre 200 com `{ sent, error }`
+  (`invalid-email`, `rate-limit`, `unavailable`), e o agente explica ao gestor.
+- **Avaliação:** casos críticos garantem que não há envio sem confirmação (nem com pedido de
+  urgência) e que, depois do "sim", a ferramenta é chamada e devolve `sent: true`. O caso de dois
+  turnos envia de verdade para `relatorio@example.com` (domínio reservado, não entrega).

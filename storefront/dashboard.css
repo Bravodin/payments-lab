@@ -163,3 +163,4 @@ main { padding: 1.25rem 2rem 2.5rem; max-width: 1400px; margin: 0 auto; }
 .arch .edges line, .arch .edges path { stroke: #4a5568; stroke-width: 1.4; fill: none; marker-end: url(#arch-arrow); }
 .arch .edges .tool { stroke: #7c4dcc; stroke-dasharray: 5 4; }
 .arch marker path { fill: #4a5568; }
+.arch text.sub.action { fill: #7c4dcc; font-weight: 600; }

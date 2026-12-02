@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Payments Lab - analytics (somente leitura)",
-    "version": "1.0.0",
-    "description": "Indicadores agregados do dashboard executivo e direcionadores de vendas, calculados pelo Analytics (somente leitura; sem dados de clientes)."
+    "title": "Payments Lab - analytics",
+    "version": "1.1.0",
+    "description": "Indicadores agregados do dashboard executivo e direcionadores de vendas, calculados pelo Analytics (leitura; sem dados de clientes), e uma ação: enviar o relatório por e-mail, só com confirmação do gestor."
   },
   "servers": [
     {
@@ -50,6 +50,58 @@
               }
             }
           }
+        }
+      }
+    },
+    "/analytics/dashboard.xlsx/email": {
+      "post": {
+        "operationId": "sendReport",
+        "summary": "Envia o relatório do dashboard (Excel com tabelas dinâmicas) para um e-mail. Ação: só chame depois que o gestor CONFIRMAR o endereço e o período na mensagem anterior.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Período do relatório em dias (1 a 366): o período do painel informado no contexto; sem ele, 30.",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 366, "default": 30 }
+          },
+          {
+            "name": "synthetic",
+            "in": "query",
+            "required": false,
+            "description": "Incluir o histórico sintético: a chave do painel informada no contexto; sem ela, true.",
+            "schema": { "type": "boolean", "default": true }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Idioma do relatório e do e-mail: o idioma da sua resposta (pt ou en).",
+            "schema": { "type": "string", "enum": ["pt", "en"], "default": "pt" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "properties": {
+                  "email": { "type": "string", "description": "Endereço que o gestor escreveu e confirmou, exatamente como ele escreveu." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Enviado: { sent: true }. O e-mail pode levar alguns minutos e cair no spam.",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "400": { "description": "E-mail inválido: peça outro endereço." },
+          "429": { "description": "Limite de envios por hora atingido: diga para tentar mais tarde." },
+          "503": { "description": "Envio de e-mail indisponível agora." }
         }
       }
     },

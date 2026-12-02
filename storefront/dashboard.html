@@ -193,9 +193,9 @@
       </g>
 
       <!-- Foundry: os dois agentes -->
-      <g class="box ai"><rect x="440" y="20" width="280" height="195" rx="10" /><text x="580" y="40">Microsoft Foundry · Agent Service</text></g>
+      <g class="box ai"><rect x="440" y="20" width="280" height="207" rx="10" /><text x="580" y="40">Microsoft Foundry · Agent Service</text></g>
       <g class="box ai inner"><rect x="455" y="52" width="250" height="60" rx="8" /><text x="580" y="75">payments-support</text><text class="sub" x="580" y="95" data-en="gpt-4.1-mini · tool getOrder">gpt-4.1-mini · ferramenta getOrder</text></g>
-      <g class="box ai inner"><rect x="455" y="125" width="250" height="78" rx="8" /><text x="580" y="147">payments-analyst</text><text class="sub" x="580" y="166" data-en="gpt-4.1-mini · getSalesDrivers, getDashboard">gpt-4.1-mini · getSalesDrivers, getDashboard</text><text class="sub" x="580" y="184" data-en="instructions in Git · evaluated in the pipeline">instruções no Git · avaliado no pipeline</text></g>
+      <g class="box ai inner"><rect x="455" y="122" width="250" height="96" rx="8" /><text x="580" y="142">payments-analyst</text><text class="sub" x="580" y="160" data-en="gpt-4.1-mini · getSalesDrivers, getDashboard">gpt-4.1-mini · getSalesDrivers, getDashboard</text><text class="sub action" x="580" y="177" data-en="+ sendReport: emails the report after confirmation">+ sendReport: envia o relatório após confirmação</text><text class="sub" x="580" y="196" data-en="instructions in Git · evaluated in the pipeline">instruções no Git · avaliado no pipeline</text></g>
 
       <!-- APIs e bancos -->
       <g class="box app"><rect x="440" y="245" width="280" height="50" rx="9" /><text x="580" y="266">Sales.Api</text><text class="sub" x="580" y="284" data-en="one customer's order (support)">pedido de um cliente (suporte)</text></g>
@@ -213,7 +213,7 @@
         <line x1="200" y1="85" x2="240" y2="85" /><line x1="200" y1="155" x2="240" y2="155" />
         <line x1="200" y1="420" x2="240" y2="420" /><line x1="200" y1="480" x2="240" y2="480" />
         <line x1="390" y1="85" x2="455" y2="85" /><line x1="390" y1="160" x2="455" y2="160" />
-        <path class="tool" d="M580,215 V232 H392" />
+        <path class="tool" d="M580,227 V236 H392" />
         <line x1="390" y1="270" x2="440" y2="270" /><line x1="390" y1="350" x2="440" y2="350" />
         <line x1="390" y1="420" x2="440" y2="420" /><line x1="390" y1="480" x2="440" y2="480" />
         <line x1="720" y1="270" x2="780" y2="270" /><line x1="720" y1="348" x2="780" y2="348" />
@@ -221,7 +221,7 @@
         <line x1="720" y1="420" x2="780" y2="420" /><line x1="720" y1="480" x2="780" y2="480" />
       </g>
       <text class="edge-label" x="413" y="124" data-en="Entra ID">Entra ID</text>
-      <text class="edge-label start" x="590" y="236" data-en="tools call back through API Management (read-only)">ferramentas voltam pelo API Management (só leitura)</text>
+      <text class="edge-label start" x="590" y="240" data-en="tools go back through API Management (read + confirmed send)">ferramentas voltam pelo API Management (leitura + envio confirmado)</text>
       <text class="edge-label start" x="897" y="312" data-en="incremental ELT">ELT incremental</text>
 
       <!-- Legenda -->
@@ -231,7 +231,7 @@
         <rect class="data" x="310" width="14" height="14" rx="3" /><text x="330" y="11" data-en="data (Azure SQL)">dados (Azure SQL)</text>
         <rect class="m365" x="470" width="14" height="14" rx="3" /><text x="490" y="11" data-en="Microsoft 365 / email">Microsoft 365 / e-mail</text>
       </g>
-      <text class="note" x="20" y="580" data-en="Only the chat uses AI: the model picks the tool and explains. Numbers, files and sending come from code and SQL.">Só o chat usa IA: o modelo escolhe a ferramenta e explica. Números, arquivo e envio vêm do código e do SQL.</text>
+      <text class="note" x="20" y="576" data-en="Only the chat uses AI: the model picks the tool and explains. Sending the report is an action it only takes after the manager confirms.">Só o chat usa IA: o modelo escolhe a ferramenta e explica. Enviar o relatório é uma ação que ele só faz depois que o gestor confirma.</text><text class="note" x="20" y="594" data-en="Numbers, files and the sending itself come from code and SQL (same validation and hourly limit as the button).">Números, arquivo e o envio em si vêm do código e do SQL (mesma validação e limite por hora do botão).</text>
     </svg>
   </dialog>
 

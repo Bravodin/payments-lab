@@ -1,6 +1,7 @@
 // Gateway dos agentes no API Management: contrato próprio para as tools da fábrica de agentes.
 // - /agents/orders/{id} -> /orders/{id} no ingress (somente leitura: só GET existe aqui).
 // - /agents/analytics/dashboard e /agents/analytics/sales-drivers -> Analytics (agente analista).
+// - POST /agents/analytics/dashboard.xlsx/email -> envio do relatório (ação, só com confirmação).
 // - 404 vira 200 {"found": false}: a tool OpenAPI do Foundry trata 4xx como falha e encerra a
 //   conversa; com isso o agente consegue responder "não encontrei" ao cliente.
 // - customerId sai da resposta: o agente só recebe o que precisa (minimização de dados).
@@ -105,6 +106,36 @@ resource getSalesDrivers 'Microsoft.ApiManagement/service/apis/operations@2023-0
     request: {
       queryParameters: analyticsQuery
     }
+  }
+}
+
+// Ação do agente analista (AB#71): enviar o relatório por e-mail. O agente só chama depois da
+// confirmação do gestor (instruções + avaliação); a Analytics.Api valida o endereço e limita por hora.
+resource sendReport 'Microsoft.ApiManagement/service/apis/operations@2023-05-01-preview' = {
+  parent: agentsApi
+  name: 'send-report'
+  properties: {
+    displayName: 'Enviar o relatório por e-mail (agentes)'
+    method: 'POST'
+    urlTemplate: '/analytics/dashboard.xlsx/email'
+    request: {
+      queryParameters: concat(analyticsQuery, [
+        {
+          name: 'lang'
+          type: 'string'
+          required: false
+        }
+      ])
+    }
+  }
+}
+
+resource sendReportPolicy 'Microsoft.ApiManagement/service/apis/operations/policies@2023-05-01-preview' = {
+  parent: sendReport
+  name: 'policy'
+  properties: {
+    format: 'rawxml'
+    value: loadTextContent('agent-gateway-send-report.xml')
   }
 }
 

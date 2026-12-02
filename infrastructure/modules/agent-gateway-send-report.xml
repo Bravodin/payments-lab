@@ -1,0 +1,32 @@
+<!--
+  Ferramenta sendReport do agente analista (AB#71): /agents/analytics/dashboard.xlsx/email ->
+  /analytics/dashboard.xlsx/email na Analytics.Api (mesma validação e mesmo limite por hora do botão).
+  A tool OpenAPI do Foundry trata 4xx como falha e encerra a conversa: aqui toda resposta vira 200
+  com { sent, error }, para o agente explicar ao gestor (e-mail inválido, limite, indisponível).
+-->
+<policies>
+  <inbound>
+    <base />
+    <rewrite-uri template="/analytics/dashboard.xlsx/email" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <set-variable name="status" value="@(context.Response.StatusCode)" />
+    <set-status code="200" reason="OK" />
+    <set-header name="Content-Type" exists-action="override">
+      <value>application/json</value>
+    </set-header>
+    <set-body>@{
+      var status = (int)context.Variables["status"];
+      if (status >= 200 && status < 300) { return "{\"sent\": true}"; }
+      var error = status == 400 ? "invalid-email" : status == 429 ? "rate-limit" : "unavailable";
+      return "{\"sent\": false, \"error\": \"" + error + "\"}";
+    }</set-body>
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>
