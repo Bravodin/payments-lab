@@ -1,5 +1,6 @@
 // Gateway dos agentes no API Management: contrato próprio para as tools da fábrica de agentes.
 // - /agents/orders/{id} -> /orders/{id} no ingress (somente leitura: só GET existe aqui).
+// - /agents/analytics/dashboard e /agents/analytics/sales-drivers -> Analytics (agente analista).
 // - 404 vira 200 {"found": false}: a tool OpenAPI do Foundry trata 4xx como falha e encerra a
 //   conversa; com isso o agente consegue responder "não encontrei" ao cliente.
 // - customerId sai da resposta: o agente só recebe o que precisa (minimização de dados).
@@ -60,6 +61,47 @@ resource getOrderPolicy 'Microsoft.ApiManagement/service/apis/operations/policie
   properties: {
     format: 'rawxml'
     value: loadTextContent('agent-gateway-get-order.xml')
+  }
+}
+
+// Tools do agente analista (AB#66): só leitura, só dados agregados (nenhum dado de cliente).
+// /agents/analytics/* -> /analytics/* no ingress; days e synthetic seguem na query string.
+var analyticsQuery = [
+  {
+    name: 'days'
+    type: 'integer'
+    required: false
+  }
+  {
+    name: 'synthetic'
+    type: 'boolean'
+    required: false
+  }
+]
+
+resource getDashboard 'Microsoft.ApiManagement/service/apis/operations@2023-05-01-preview' = {
+  parent: agentsApi
+  name: 'get-dashboard'
+  properties: {
+    displayName: 'Dashboard executivo (agentes)'
+    method: 'GET'
+    urlTemplate: '/analytics/dashboard'
+    request: {
+      queryParameters: analyticsQuery
+    }
+  }
+}
+
+resource getSalesDrivers 'Microsoft.ApiManagement/service/apis/operations@2023-05-01-preview' = {
+  parent: agentsApi
+  name: 'get-sales-drivers'
+  properties: {
+    displayName: 'Direcionadores de vendas (agentes)'
+    method: 'GET'
+    urlTemplate: '/analytics/sales-drivers'
+    request: {
+      queryParameters: analyticsQuery
+    }
   }
 }
 

@@ -66,14 +66,17 @@ public sealed class WarehouseFixture : IAsyncLifetime
     }
 
     public Task InsertOrderAsync(Guid id, string status, DateTimeOffset createdAt, params (string Sku, int Quantity, decimal Price)[] items) =>
+        InsertOrderAsync(id, Guid.NewGuid(), status, createdAt, items);
+
+    public Task InsertOrderAsync(Guid id, Guid customerId, string status, DateTimeOffset createdAt, params (string Sku, int Quantity, decimal Price)[] items) =>
         ExecuteAsync(Sales, $"""
             INSERT dbo.Orders (Id, IdempotencyKey, CustomerId, Total, Currency, Status, CreatedAt, UpdatedAt)
-            VALUES (@id, CONVERT(nvarchar(36), @id), NEWID(), @total, 'BRL', @status, @at, @at);
+            VALUES (@id, CONVERT(nvarchar(36), @id), @customer, @total, 'BRL', @status, @at, @at);
             {string.Join("\n", items.Select((_, i) =>
                 $"INSERT dbo.OrderItems (OrderId, Sku, Quantity, UnitPrice) VALUES (@id, @sku{i}, @q{i}, @p{i});"))}
             """,
             [
-                new("@id", id), new("@status", status), new("@at", createdAt),
+                new("@id", id), new("@customer", customerId), new("@status", status), new("@at", createdAt),
                 new("@total", items.Sum(i => i.Quantity * i.Price)),
                 .. items.SelectMany((item, i) => new SqlParameter[] { new($"@sku{i}", item.Sku), new($"@q{i}", item.Quantity), new($"@p{i}", item.Price) }),
             ]);

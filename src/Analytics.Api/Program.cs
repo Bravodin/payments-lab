@@ -27,6 +27,7 @@ builder.Services.AddOptions<EltOptions>().Bind(builder.Configuration.GetSection(
 builder.Services.AddScoped<EltJob>();
 builder.Services.AddScoped<SyntheticHistory>();
 builder.Services.AddScoped<DashboardQuery>();
+builder.Services.AddScoped<SalesDriversQuery>();
 
 // A carga roda em segundo plano, a não ser que seja desligada (testes chamam o EltJob direto).
 if (builder.Configuration.GetValue("Elt:Enabled", true))

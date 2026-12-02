@@ -61,3 +61,17 @@ próprio além das variações (feitas como na tela): os números do Excel são 
 | Qualidade dos dados | cada checagem (OK e valor), frescor e contagens de cada fonte |
 
 Nome do arquivo: `dashboard-<dia de negócio>-<N>d.xlsx`. Gerado com ClosedXML (MIT).
+
+## Direcionadores de vendas (`GET /analytics/sales-drivers`)
+
+Responde "por que as vendas subiram ou caíram?" com números **já calculados** (AB#66): o agente
+analista só lê e explica. Mesmo período, período anterior e chave de sintéticos do dashboard.
+
+| Campo | Definição |
+|---|---|
+| `direction` | `up`, `down` ou `flat`: sinal da variação do TPV |
+| `tpv` | atual, anterior, diferença (R$) e diferença em % (`null` sem base anterior) |
+| `decomposition` | TPV = pedidos criados × conversão × ticket médio. A variação se divide em **efeito volume** = (pedidos atuais − anteriores) × conversão anterior × ticket anterior; **efeito conversão** = pedidos atuais × (conversão atual − anterior) × ticket anterior; **efeito ticket** = o restante (= pedidos pagos atuais × variação do ticket). Os três somam exatamente a variação do TPV. Sem pedido pago no período anterior, os efeitos são `null`. |
+| `products` | receita de cada produto (pedidos pagos) nos dois períodos, ordenada pela maior mudança; `shareOfTpvChangePercent` = quanto da variação do TPV veio dele |
+| `customers` | **novos** (primeira compra paga no período) × **recorrentes** (já tinham compra paga antes do início do período): clientes, pedidos pagos e TPV |
+| `notes` | avisos: `previous-period-has-no-paid-orders`, `current-period-has-no-orders` |
