@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Analytics.Api;
 using Analytics.Api.Features.Dashboard;
 using Analytics.Api.Features.Elt;
@@ -35,6 +36,27 @@ builder.Services.AddOptions<ExcelOnlineOptions>().Bind(builder.Configuration.Get
 builder.Services.AddSingleton<Azure.Core.TokenCredential>(_ => new Azure.Identity.DefaultAzureCredential());
 builder.Services.AddHttpClient<ExcelOnlinePublisher>(client => client.Timeout = TimeSpan.FromSeconds(30));
 
+// E-mail (AB#69): Communication Services com a identidade da carga. Sem Email:Endpoint, desligado.
+builder.Services.AddOptions<EmailOptions>().Bind(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddSingleton<IDashboardMailer>(services =>
+{
+    var email = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmailOptions>>().Value;
+    var client = string.IsNullOrWhiteSpace(email.Endpoint)
+        ? null
+        : new Azure.Communication.Email.EmailClient(new Uri(email.Endpoint), services.GetRequiredService<Azure.Core.TokenCredential>());
+    return new AcsDashboardMailer(client, email);
+});
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddFixedWindowLimiter(DashboardEndpoints.EmailRateLimit, window =>
+    {
+        window.PermitLimit = Math.Max(1, builder.Configuration.GetValue("Email:MaxPerHour", 20));
+        window.Window = TimeSpan.FromHours(1);
+        window.QueueLimit = 0;
+    });
+});
+
 // A carga roda em segundo plano, a não ser que seja desligada (testes chamam o EltJob direto).
 if (builder.Configuration.GetValue("Elt:Enabled", true))
 {
@@ -52,6 +74,7 @@ if (app.Environment.IsDevelopment())
     await scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>().Database.MigrateAsync();
 }
 
+app.UseRateLimiter();
 app.MapDashboard();
 app.MapHealthEndpoints();
 

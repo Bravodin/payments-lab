@@ -201,15 +201,15 @@ repositório separado com uma lojinha e um simulador de caos que tenta quebrar e
 
 ## Testes
 
-**158 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
+**170 testes automatizados**, todos rodando no CI a cada PR e a cada merge na `main`
 (2 a 3 minutos, porque sobem SQL Server e Service Bus reais).
 
 | Tipo | Payments | Sales | Analytics | Total | O que prova |
 |---|---|---|---|---|---|
-| **Unidade** | 37 | 20 | 27 | **84** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente), continuidade do trace, o histórico sintético (determinístico e coerente) , a planilha do dashboard (abas, números, formatos, PT/EN, aba Dados e tabelas dinâmicas), a publicação no SharePoint (Graph falso: upload, link anônimo com validade, erro sem vazar o corpo) e a decomposição do TPV (volume, conversão, ticket somam a variação) |
+| **Unidade** | 37 | 20 | 39 | **96** | estados e transições, validações, reconciliação (relógio controlado), regras dos consumidores das filas, outbox (falha do broker, reenvio, espera crescente), continuidade do trace, o histórico sintético (determinístico e coerente) , a planilha do dashboard (abas, números, formatos, PT/EN, aba Dados e tabelas dinâmicas), a publicação no SharePoint (Graph falso: upload, link anônimo com validade, erro sem vazar o corpo), o envio por e-mail (validação do endereço, anexo, PT/EN) e a decomposição do TPV (volume, conversão, ticket somam a variação) |
 | **HTTP** (API em memória) | 15 | 20 | 2 | **37** | idempotência (`201` × `200`), `422` e `400`, 20 requisições simultâneas com a mesma chave, health checks, chave do Key Vault, pedido gravando a mensagem no outbox, JSON do dashboard e o Excel com os mesmos números do JSON |
 | **Integração** (Testcontainers) | 13 | 11 | 13 | **37** | o que só um banco e um broker de verdade garantem (detalhes abaixo) |
-| **Total** | **65** | **51** | **42** | **158** | |
+| **Total** | **65** | **51** | **54** | **170** | |
 
 Os testes do Analytics sobem um SQL Server com as **migrations reais de Sales e Payments**
 (as fontes) e provam a carga incremental (lotes, só o que mudou, rodar de novo não duplica,

@@ -26,10 +26,10 @@
         <span data-en="Include synthetic history">Incluir histórico sintético</span>
       </label>
       <span class="fresh" id="fresh">…</span>
-      <a class="btn" id="export-excel" href="#" download
-         title="Baixa os números desta tela (período e chave atuais) em Excel."
-         data-en-title="Downloads the numbers on this screen (current period and switch) as Excel."
-         data-en="⬇ Export to Excel">⬇ Exportar Excel</a>
+      <button type="button" class="btn" id="email-excel"
+              title="Envia o Excel desta tela (período e chave atuais) para o seu e-mail."
+              data-en-title="Emails this screen's Excel (current period and switch) to you."
+              data-en="✉ Email the Excel">✉ Enviar por e-mail</button>
       <button type="button" class="btn" id="open-excel-online"
               title="Abre esta tela no Excel para a web (SharePoint), sem instalar nada. O link vale por 24 h."
               data-en-title="Opens this screen in Excel for the web (SharePoint), nothing to install. The link is valid for 24 h."
@@ -139,6 +139,22 @@
     <p class="analyst-note" data-en="Numbers come from Analytics tools; the AI only explains them. Answers can take a few seconds.">
       Os números vêm das ferramentas do Analytics; a IA só explica. A resposta pode levar alguns segundos.</p>
   </aside>
+
+  <!-- Enviar por e-mail (AB#69): a API valida o endereço de novo e envia pelo Azure Communication Services. -->
+  <dialog class="email-dialog" id="email-dialog">
+    <form method="dialog" id="email-form">
+      <h2 data-en="Email the Excel">Enviar o Excel por e-mail</h2>
+      <p class="hint" id="email-context"></p>
+      <label for="email-address" data-en="Your email">Seu e-mail</label>
+      <input type="email" id="email-address" required maxlength="254" autocomplete="email"
+             placeholder="nome@empresa.com">
+      <p class="email-status" id="email-status" aria-live="polite"></p>
+      <div class="email-actions">
+        <button type="button" class="btn" id="email-cancel" data-en="Cancel">Cancelar</button>
+        <button class="btn primary" id="email-send" data-en="Send">Enviar</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="tooltip" id="tooltip" hidden></div>
 </body>

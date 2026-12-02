@@ -208,7 +208,7 @@ public sealed class DashboardWorkbookTests
     private static IXLRow Kpi(IXLWorksheet sheet, string label) =>
         sheet.RowsUsed().Single(r => r.Cell(1).GetString() == label);
 
-    private static DashboardResponse Sample()
+    internal static DashboardResponse Sample()
     {
         var from = new DateTimeOffset(2026, 11, 2, 0, 0, 0, TimeSpan.FromHours(-3));
         var daily = Enumerable.Range(0, 30)

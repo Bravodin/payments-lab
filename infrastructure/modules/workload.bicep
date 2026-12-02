@@ -140,6 +140,16 @@ module serviceBus 'servicebus.bicep' = {
 }
 
 
+module email 'email.bicep' = {
+  name: 'email'
+  params: {
+    namePrefix: namePrefix
+    senderPrincipalId: identities.outputs.analyticsPrincipalId
+    tags: tags
+  }
+}
+
+
 module edge 'edge.bicep' = {
   name: 'edge'
   params: {
@@ -173,3 +183,5 @@ output storefrontUrl string = edge.outputs.storefrontUrl
 output apiUrl string = edge.outputs.apiUrl
 output apimName string = edge.outputs.apimName
 output apimPrincipalId string = edge.outputs.apimPrincipalId
+output emailEndpoint string = email.outputs.endpoint
+output emailSender string = email.outputs.sender

@@ -77,6 +77,15 @@ concedida por `POST /sites/{id}/permissions`); no tenant do laboratório essa co
 (`UnknownError` sem mensagem), então a demonstração usa Sites.ReadWrite.All, que alcança todos os sites do tenant.
 Sem `ExcelOnline:Site`, responde 503; falha no Graph, 502.
 
+### Enviar por e-mail (AB#69)
+
+`POST /analytics/dashboard.xlsx/email?days=N&synthetic=…&lang=…` com `{ "email": "..." }` (botão **Enviar por
+e-mail**, no lugar do download) gera a mesma planilha e a envia anexada pelo **Azure Communication Services**, com
+domínio gerenciado pelo Azure (`DoNotReply@…azurecomm.net`) e a identidade da carga (papel de envio só nesse
+recurso, sem connection string). Não passa por IA. Como o dashboard é público: o endereço é validado no navegador e
+de novo na API (mesma regex), o envio tem **limite por hora** (`Email:MaxPerHour`, 20 por réplica; acima disso, 429),
+o texto é fixo e o endereço nunca vai para o log. Sem `Email:Endpoint`, responde 503.
+
 Nome do arquivo: `dashboard-<dia de negócio>-<N>d.xlsx`. Gerado com ClosedXML (MIT).
 
 ## Direcionadores de vendas (`GET /analytics/sales-drivers`)

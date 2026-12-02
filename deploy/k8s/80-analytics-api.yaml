@@ -52,6 +52,14 @@ spec:
             # Vazio = botão responde 503.
             - name: ExcelOnline__Site
               value: "manuelbravocgmail.sharepoint.com:/sites/PaymentsLab2"
+            # E-mail (AB#69): Azure Communication Services (infrastructure/modules/email.bicep). A identidade
+            # desta carga tem o papel de envio só nesse recurso; sem connection string.
+            - name: Email__Endpoint
+              value: "https://acs-payments-dev-oz7rt3h7jn4t2.brazil.communication.azure.com"
+            - name: Email__Sender
+              value: "DoNotReply@d26808c4-6ffc-4819-a8c1-d406ef44106b.azurecomm.net"
+            - name: Email__MaxPerHour
+              value: "20"
             # Login pelo Entra com o token do Workload Identity: sem senha. Warehouse com
             # leitura e escrita; Sales e Payments só com SELECT nas tabelas de origem.
             - name: ConnectionStrings__Analytics

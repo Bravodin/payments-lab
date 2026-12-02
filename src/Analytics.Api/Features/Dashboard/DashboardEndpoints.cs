@@ -11,6 +11,8 @@ public static partial class DashboardEndpoints
         app.MapGet("/analytics/dashboard.xlsx", GetExcelAsync);
         // A mesma planilha no SharePoint, com link para o Excel para a web (AB#68).
         app.MapPost("/analytics/dashboard.xlsx/online", OpenOnlineAsync);
+        // A mesma planilha por e-mail (AB#69), com limite de envios por hora (o dashboard é público).
+        app.MapPost("/analytics/dashboard.xlsx/email", SendEmailAsync).RequireRateLimiting(EmailRateLimit);
         // "Por que as vendas subiram ou caíram?" (AB#66): variações já calculadas, para o
         // agente analista explicar sem fazer conta.
         app.MapGet("/analytics/sales-drivers", GetDriversAsync);
@@ -32,6 +34,47 @@ public static partial class DashboardEndpoints
     {
         var dashboard = await query.GetAsync(days, synthetic, cancellationToken);
         return Results.Ok(dashboard);
+    }
+
+    public const string EmailRateLimit = "dashboard-email";
+
+    private static async Task<IResult> SendEmailAsync(
+        EmailRequest request,
+        DashboardQuery query,
+        SalesLinesQuery linesQuery,
+        IDashboardMailer mailer,
+        Microsoft.Extensions.Options.IOptions<EmailOptions> options,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken,
+        int days = 30,
+        bool synthetic = true,
+        string? lang = null)
+    {
+        if (!mailer.Enabled)
+        {
+            return Results.Json(new { error = "email-disabled" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+        var email = request?.Email?.Trim();
+        if (!DashboardEmail.IsValid(email))
+        {
+            return Results.BadRequest(new { error = "invalid-email" });
+        }
+
+        var dashboard = await query.GetAsync(days, synthetic, cancellationToken);
+        var lines = await linesQuery.GetAsync(dashboard.Period, synthetic, cancellationToken);
+        var english = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+        var workbook = DashboardWorkbook.Build(dashboard, english, lines);
+        try
+        {
+            await mailer.SendAsync(DashboardEmail.Build(options.Value.Sender!, email!, dashboard, workbook, english), cancellationToken);
+            return Results.Accepted(value: new { sent = true });
+        }
+        catch (Azure.RequestFailedException ex)
+        {
+            // Sem o endereço no log: só o status e o código do Communication Services.
+            LogEmailFailed(loggers.CreateLogger("DashboardEmail"), ex.Status, ex.ErrorCode ?? "");
+            return Results.Json(new { error = "email-failed" }, statusCode: StatusCodes.Status502BadGateway);
+        }
     }
 
     private static async Task<IResult> OpenOnlineAsync(
@@ -83,6 +126,9 @@ public static partial class DashboardEndpoints
             DashboardWorkbook.ContentType,
             DashboardWorkbook.FileName(dashboard));
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Falha ao enviar o dashboard por e-mail: {Status} {Code}")]
+    private static partial void LogEmailFailed(ILogger logger, int status, string code);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Falha ao publicar a planilha no SharePoint")]
     private static partial void LogExcelOnlineFailed(ILogger logger, Exception exception);

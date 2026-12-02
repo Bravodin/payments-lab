@@ -136,6 +136,10 @@
         <g class="node support"><rect x="245" y="715" width="190" height="52" rx="10" /><text x="340" y="738">Application Insights</text><text class="sub" x="340" y="756" data-en="1 purchase = 1 trace">1 compra = 1 trace</text></g>
         <g class="node support"><rect x="455" y="715" width="190" height="52" rx="10" /><text x="550" y="738">Azure DevOps + ACR</text><text class="sub" x="550" y="756" data-en="CI/CD · images">CI/CD · imagens</text></g>
 
+        <!-- Saídas do dashboard (sem IA): Excel por e-mail e no Excel Online -->
+        <g class="node edge"><rect x="655" y="715" width="172" height="52" rx="10" /><text x="741" y="738">Communication Services</text><text class="sub" x="741" y="756" data-en="Excel by email">Excel por e-mail</text></g>
+        <g class="node edge"><rect x="835" y="715" width="150" height="52" rx="10" /><text x="910" y="738">SharePoint</text><text class="sub" x="910" y="756" data-en="Excel Online (M365)">Excel Online (M365)</text></g>
+
         <!-- Página -->
         <path class="edge-line" d="M80,275 L80,72 L185,72" marker-end="url(#arrow)" />
         <text class="edge-label" x="90" y="160" data-en="1 · opens the page">1 · abre a página</text>
@@ -170,7 +174,10 @@
         <path class="edge-line direct" d="M755,590 L782,590 L782,245 L810,245" marker-end="url(#arrow)" />
         <path class="edge-line direct" d="M782,500 L810,500" marker-end="url(#arrow)" />
         <path class="edge-line db" d="M755,615 L810,640" marker-end="url(#arrow)" />
-        <text class="edge-label muted" x="600" y="662" data-en="7 · reads Sales and Payments (SELECT only)">7 · lê Sales e Payments (só SELECT)</text>
+        <text class="edge-label muted" x="572" y="656" data-en="7 · SELECT only">7 · só SELECT</text>
+        <path class="edge-line" d="M700,634 L720,715" marker-end="url(#arrow)" />
+        <path class="edge-line" d="M745,630 C800,660 880,690 905,715" marker-end="url(#arrow)" />
+        <text class="edge-label" x="600" y="690" data-en="9 · Graph · email">9 · Graph · e-mail</text>
         <path class="edge-line" d="M525,330 C540,450 540,580 565,600" marker-end="url(#arrow)" />
         <text class="edge-label" x="480" y="618">/analytics</text>
 
@@ -190,6 +197,7 @@
         <li>O resultado volta pela fila <code>payment-results</code>; a Sales marca o pedido <code>Paid</code> no banco e o navegador mostra.</li>
         <li>A <strong>Analytics.Api</strong> lê Sales e Payments a cada 60 s, só com <code>SELECT</code>, e grava o warehouse (star schema) no banco <code>Analytics</code>; o dashboard executivo e o Excel saem dele.</li>
         <li>Os <strong>agentes</strong> no Microsoft Foundry (suporte e analista) são chamados pelo API Management com identidade gerenciada; as ferramentas deles voltam pelo API Management, só de leitura.</li>
+        <li>O Excel do dashboard sai pela própria <strong>Analytics.Api</strong>, sem IA e sem senha (identidade da carga): por e-mail, pelo <strong>Azure Communication Services</strong>, e no Excel Online, gravado no <strong>SharePoint</strong> pelo Microsoft Graph.</li>
       </ol>
       <ol class="legend" lang="en">
         <li>The browser resolves <code>lojinha.manuelbravo.com.br</code> on Cloudflare and downloads the page from Static Web Apps.</li>
@@ -200,6 +208,7 @@
         <li>The result comes back on the <code>payment-results</code> queue; Sales marks the order <code>Paid</code> and the browser shows it.</li>
         <li><strong>Analytics.Api</strong> reads Sales and Payments every 60 s, with <code>SELECT</code> only, and writes the warehouse (star schema) to the <code>Analytics</code> database; the executive dashboard and the Excel export come from it.</li>
         <li>The <strong>agents</strong> in Microsoft Foundry (support and analyst) are called by API Management with a managed identity; their tools go back through API Management, read-only.</li>
+        <li>The dashboard's Excel goes out through <strong>Analytics.Api</strong> itself, with no AI and no password (workload identity): by email via <strong>Azure Communication Services</strong>, and in Excel Online, saved to <strong>SharePoint</strong> through Microsoft Graph.</li>
       </ol>
     </div>
 
@@ -209,6 +218,7 @@
         <ul class="side" lang="pt">
           <li><strong>Azure SQL</strong><span>Bancos <code>Sales</code>, <code>Payments</code> e <code>Analytics</code> separados, serverless. Só pela rede privada (private endpoint).</span></li>
           <li><strong>Microsoft Foundry</strong><span>Agentes de suporte e analista, versionados no Git e avaliados no pipeline antes de ir ao ar.</span></li>
+          <li><strong>Azure Communication Services + SharePoint</strong><span>Excel do dashboard por e-mail (domínio gerenciado pelo Azure, com limite de envios) e no Excel Online; a Analytics.Api usa a própria identidade, sem chaves.</span></li>
           <li><strong>Azure Key Vault</strong><span>Segredos de terceiros (chave do provedor). Só pela rede privada.</span></li>
           <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Cada carga tem identidade própria. Nenhuma senha no código, no cluster ou no pipeline.</span></li>
           <li><strong>AKS</strong><span>4 nós Azure Linux 3.0, 2 réplicas por API, migrations por Job antes de cada deploy.</span></li>
@@ -219,6 +229,7 @@
         <ul class="side" lang="en">
           <li><strong>Azure SQL</strong><span>Separate <code>Sales</code>, <code>Payments</code> and <code>Analytics</code> serverless databases. Private network only (private endpoint).</span></li>
           <li><strong>Microsoft Foundry</strong><span>Support and analyst agents, versioned in Git and evaluated in the pipeline before going live.</span></li>
+          <li><strong>Azure Communication Services + SharePoint</strong><span>The dashboard's Excel by email (Azure-managed domain, with a sending limit) and in Excel Online; Analytics.Api uses its own identity, no keys.</span></li>
           <li><strong>Azure Key Vault</strong><span>Third-party secrets (provider key). Private network only.</span></li>
           <li><strong>Microsoft Entra ID + Entra Workload ID</strong><span>Each workload has its own identity. No passwords in code, in the cluster or in the pipeline.</span></li>
           <li><strong>AKS</strong><span>4 Azure Linux 3.0 nodes, 2 replicas per API, migrations run as a Job before each deploy.</span></li>

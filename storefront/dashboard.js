@@ -401,11 +401,55 @@ $("open-excel-online").onclick = async () => {
   }
 };
 
-// Excel com os mesmos números da tela (AB#64): mesmo período, mesma chave e o idioma da página.
-// Link direto: a API responde com Content-Disposition: attachment, então o navegador baixa.
-function updateExport() {
-  $("export-excel").href = `${API}/analytics/dashboard.xlsx?days=${days}&synthetic=${synthetic}&lang=${LANG}`;
+// Enviar por e-mail (AB#69): o Excel desta tela (período, chave e idioma) vai anexado para o endereço
+// digitado. Mesma regra de e-mail da API (DashboardEmail.IsValid); a API valida de novo e limita envios.
+const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+
+function emailStatus(text, kind = "") {
+  $("email-status").textContent = text;
+  $("email-status").className = `email-status ${kind}`;
 }
+
+function updateExport() {
+  $("email-context").textContent = tr(
+    `Últimos ${days} dias · ${synthetic ? "com" : "sem"} histórico sintético · planilha em português`,
+    `Last ${days} days · ${synthetic ? "with" : "without"} synthetic history · workbook in English`);
+}
+
+$("email-excel").onclick = () => {
+  updateExport();
+  emailStatus("");
+  $("email-dialog").showModal();
+  $("email-address").focus();
+};
+$("email-cancel").onclick = () => $("email-dialog").close();
+$("email-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const email = $("email-address").value.trim();
+  if (email.length > 254 || !EMAIL.test(email)) {
+    emailStatus(tr("Digite um e-mail válido, como nome@empresa.com.", "Enter a valid email, like name@company.com."), "error");
+    return;
+  }
+  $("email-send").disabled = true;
+  emailStatus(tr("Gerando a planilha e enviando…", "Building the workbook and sending…"));
+  try {
+    const response = await fetch(`${API}/analytics/dashboard.xlsx/email?days=${days}&synthetic=${synthetic}&lang=${LANG}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (response.status === 429) throw new Error("limit");
+    if (!response.ok) throw new Error(String(response.status));
+    emailStatus(tr(`Enviado para ${email}. Confira também a caixa de spam.`, `Sent to ${email}. Check your spam folder too.`), "ok");
+  } catch (error) {
+    emailStatus(error.message === "limit"
+      ? tr("Limite de envios atingido. Tente de novo mais tarde.", "Sending limit reached. Please try again later.")
+      : tr("Não foi possível enviar agora. Tente de novo em instantes.", "Couldn't send right now. Please try again shortly."), "error");
+  } finally {
+    $("email-send").disabled = false;
+  }
+};
 
 document.addEventListener("click", (event) => {
   const lang = event.target.closest("[data-set-lang]");
