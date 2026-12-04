@@ -57,6 +57,9 @@ else
 builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<CreatePaymentHandler>();
 
+// Limite de requisições por cliente (ver ClientRateLimit).
+builder.Services.AddClientRateLimit(builder.Configuration);
+
 // Service Bus: consome payment-requests (da Sales) e publica o outbox em payment-results.
 // - Local: connection string do emulador (ConnectionStrings:ServiceBus).
 // - Azure: namespace + Workload Identity (ServiceBus:FullyQualifiedNamespace), sem chave.
@@ -128,6 +131,7 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseRateLimiter();
 app.MapPayments();
 app.MapHealthEndpoints();
 

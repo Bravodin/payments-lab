@@ -46,9 +46,10 @@ builder.Services.AddSingleton<IDashboardMailer>(services =>
         : new Azure.Communication.Email.EmailClient(new Uri(email.Endpoint), services.GetRequiredService<Azure.Core.TokenCredential>());
     return new AcsDashboardMailer(client, email);
 });
+// Limite geral por cliente (ver ClientRateLimit) + o limite próprio do envio de e-mail.
+builder.Services.AddClientRateLimit(builder.Configuration);
 builder.Services.AddRateLimiter(limiter =>
 {
-    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     limiter.AddFixedWindowLimiter(DashboardEndpoints.EmailRateLimit, window =>
     {
         window.PermitLimit = Math.Max(1, builder.Configuration.GetValue("Email:MaxPerHour", 20));

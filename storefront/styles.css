@@ -68,6 +68,7 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 0
 .sorry-card h1 { font-size: 1.4rem; margin: .75rem 0 .5rem; }
 .sorry-card p { color: var(--muted); margin: 0 0 1.5rem; }
 .sorry-card .btn { width: auto; }
+.sorry-card .sorry-note { color: var(--text); margin: 1.25rem 0 0; }
 
 .good { color: var(--ok); }
 .bad-text { color: var(--bad); }

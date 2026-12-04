@@ -41,6 +41,9 @@ else
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateOrderHandler>();
 
+// Limite de requisições por cliente (ver ClientRateLimit).
+builder.Services.AddClientRateLimit(builder.Configuration);
+
 // Outbox -> Service Bus.
 // - Local: connection string do emulador (ConnectionStrings:ServiceBus).
 // - Azure: namespace + Workload Identity (ServiceBus:FullyQualifiedNamespace), sem chave.
@@ -99,6 +102,7 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseRateLimiter();
 app.MapOrders();
 app.MapHealthEndpoints();
 

@@ -92,7 +92,9 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2023-05-01-pre
   properties: {
     format: 'rawxml'
     // CORS só para a lojinha; Idempotency-Key precisa estar liberado no preflight.
-    value: '<policies><inbound><base /><cors allow-credentials="false"><allowed-origins><origin>https://${storefront.properties.defaultHostname}</origin>${customDomainOrigin}</allowed-origins><allowed-methods><method>GET</method><method>POST</method></allowed-methods><allowed-headers><header>Content-Type</header><header>Idempotency-Key</header></allowed-headers><expose-headers><header>Location</header></expose-headers></cors></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+    // X-Client-IP: IP real de quem chamou (sobrescreve o que vier do navegador). As APIs limitam
+    // requisições por esse IP (ClientRateLimit), já que o Consumption não tem rate-limit-by-key.
+    value: '<policies><inbound><base /><set-header name="X-Client-IP" exists-action="override"><value>@(context.Request.IpAddress)</value></set-header><cors allow-credentials="false"><allowed-origins><origin>https://${storefront.properties.defaultHostname}</origin>${customDomainOrigin}</allowed-origins><allowed-methods><method>GET</method><method>POST</method></allowed-methods><allowed-headers><header>Content-Type</header><header>Idempotency-Key</header></allowed-headers><expose-headers><header>Location</header></expose-headers></cors></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
   }
   dependsOn: [
     apiOperations

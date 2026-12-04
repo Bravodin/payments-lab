@@ -125,6 +125,10 @@ async function call(method, path, { body, key } = {}) {
     status = response.status;
     responseText = await response.text();
     data = responseText ? JSON.parse(responseText) : null;
+    if (status === 429 && !data?.detail) {
+      data = { detail: tr("Muitas requisições em pouco tempo. Aguarde um minuto e tente de novo.",
+        "Too many requests in a short time. Wait a minute and try again.") };
+    }
   } catch (error) {
     data = { detail: `${tr("Falha de rede", "Network error")}: ${error.message}` };
     responseText = data.detail;
@@ -261,13 +265,23 @@ function renderSteps(status) {
   </ul>`;
 }
 
+// Acompanha o pedido até sair de PendingPayment. O intervalo cresce (2 s, 3 s, 4,5 s... até 8 s)
+// e desiste depois de ~60 s: poucas chamadas por compra, sem martelar a API.
+const POLL_FIRST_MS = 2000;
+const POLL_MAX_MS = 8000;
+const POLL_GIVE_UP_MS = 60_000;
+
 async function followOrder(orderId, header) {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const { data } = await call("GET", `/orders/${orderId}`);
-    const status = data?.status ?? "?";
-    showResult(`${header}<div>Status: <strong>${status}</strong></div>${renderSteps(status)}`);
-    if (status !== "PendingPayment") return status;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+  let delay = POLL_FIRST_MS;
+  for (let waited = 0; waited < POLL_GIVE_UP_MS; waited += delay, delay = Math.min(delay * 1.5, POLL_MAX_MS)) {
+    const { status: http, data } = await call("GET", `/orders/${orderId}`);
+    // 429 (limite de requisições): mantém o último status na tela e só espera mais.
+    if (http !== 429) {
+      const status = data?.status ?? "?";
+      showResult(`${header}<div>Status: <strong>${status}</strong></div>${renderSteps(status)}`);
+      if (status !== "PendingPayment") return status;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
   }
   return "PendingPayment";
 }
